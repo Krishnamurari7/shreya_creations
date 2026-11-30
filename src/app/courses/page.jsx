@@ -1,12 +1,13 @@
 import PageShell from "@/components/PageShell";
-import LocalizedPageHeader from "@/components/LocalizedPageHeader";
 import CoursesPageClient from "@/components/CoursesPageClient";
-import { CoursesIntroStrip, InstituteSeoBlocks } from "@/components/InstituteSeoSections";
+import CoursesOfferBanner from "@/components/CoursesOfferBanner";
+import { InstituteSeoBlocks } from "@/components/InstituteSeoSections";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
 import { getCourses, getSiteSettings } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
+import { activeCourseOffer } from "@/lib/course-offers";
 import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel } from "@/lib/seo";
 
@@ -54,16 +55,7 @@ export default async function CoursesPage() {
           locale
         )}
       />
-      <LocalizedPageHeader
-        compact
-        eyebrow={coursesPage.headerEyebrow || COURSES_DEFAULTS.header_eyebrow}
-        eyebrowHi={coursesPage.headerEyebrowHi || COURSES_DEFAULTS.header_eyebrow_hi}
-        title={COURSES_DEFAULTS.header_title}
-        titleHi={COURSES_DEFAULTS.header_title_hi}
-        subtitle={coursesPage.headerSubtitle || COURSES_DEFAULTS.header_subtitle}
-        subtitleHi={coursesPage.headerSubtitleHi || COURSES_DEFAULTS.header_subtitle_hi}
-      />
-      <CoursesIntroStrip coursesPage={coursesPage} />
+      <CoursesOfferBanner offer={activeCourseOffer(coursesPage)} locale={locale} hero />
       <CoursesPageClient courses={courses} whatsapp={site.whatsapp} />
       <InstituteSeoBlocks coursesPage={coursesPage} />
       <PageCTA whatsapp={site.whatsapp} {...pageCtaProps(coursesPage)} overrides={site.pages?.ctaBoxes?.entries} />

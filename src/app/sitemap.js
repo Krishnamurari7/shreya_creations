@@ -1,6 +1,7 @@
-import { getCourses, getLookbookPosts, getPortfolio, getProducts } from "@/lib/data";
+import { getCourses, getLookbookPosts, getPortfolio, getProducts, getSiteSettings } from "@/lib/data";
 import { sitemapWithAlternates } from "@/lib/seo";
 import { BOUTIQUE_SERVICES } from "@/lib/boutique-services";
+import { publishedCourseOffers } from "@/lib/course-offers";
 
 /** ISR — avoids force-dynamic 500s on Cloudflare edge fetches. */
 export const revalidate = 3600;
@@ -64,6 +65,7 @@ export default async function sitemap() {
   );
 
   let courseEntries = [];
+  let offerEntries = [];
   let productEntries = [];
   let portfolioEntries = [];
   let blogEntries = [];
@@ -74,9 +76,10 @@ export default async function sitemap() {
       getProducts(),
       getPortfolio(),
       getLookbookPosts(),
+      getSiteSettings(),
     ]);
-    const [courses, products, portfolio, posts] = results.map((result) =>
-      result.status === "fulfilled" ? result.value : []
+    const [courses, products, portfolio, posts, site] = results.map((result) =>
+      result.status === "fulfilled" ? result.value : null
     );
     // Include published courses (Enrollable + Coming Soon); drafts are already excluded by getCourses.
     courseEntries = (courses || [])
@@ -88,6 +91,12 @@ export default async function sitemap() {
           priority: 0.8,
         })
       );
+    offerEntries = publishedCourseOffers(site?.pages?.courses).flatMap((offer) =>
+      localizedEntries(`/courses/offers/${offer.slug}`, {
+        changeFrequency: "weekly",
+        priority: 0.7,
+      })
+    );
     productEntries = (products || [])
       .filter((p) => p?.slug && p.published !== false)
       .flatMap((p) =>
@@ -127,6 +136,7 @@ export default async function sitemap() {
     ...staticEntries,
     ...storeCatalogEntries,
     ...courseEntries,
+    ...offerEntries,
     ...productEntries,
     ...portfolioEntries,
     ...blogEntries,

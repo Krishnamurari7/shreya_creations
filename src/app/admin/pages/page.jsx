@@ -7,6 +7,8 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import RepeaterField from "@/components/admin/RepeaterField";
 import ImageUploader from "@/components/admin/ImageUploader";
+import CoursesOffersEditor from "@/components/admin/CoursesOffersEditor";
+import { OFFER_SLUG_PATTERN } from "@/lib/course-offers";
 import { boutiqueNavForEditor } from "@/components/admin/BoutiqueNavEditor";
 import {
   BilingualField,
@@ -161,7 +163,13 @@ export default function PagesAdmin() {
   }, [configured]);
 
   const patchPage = (slug, key, value) => {
-    setPages((prev) => ({ ...prev, [slug]: { ...prev[slug], [key]: value } }));
+    setPages((prev) => ({
+      ...prev,
+      [slug]: {
+        ...prev[slug],
+        [key]: typeof value === "function" ? value(prev[slug]?.[key]) : value,
+      },
+    }));
   };
 
   const save = async () => {
@@ -185,6 +193,49 @@ export default function PagesAdmin() {
       }
       if ((payload.home.hero_bridal_ctas || []).some((cta) => !String(cta.label || "").trim() || !/^(\/(?!\/)|https?:\/\/)/i.test(String(cta.href || "").trim()))) {
         setMsg("Each hero button needs English text and a valid internal path or web link.");
+        setSaving(false);
+        return;
+      }
+    }
+    const offers = Array.isArray(payload.courses?.offers) ? payload.courses.offers : [];
+    const offerSlugs = new Set();
+    for (const offer of offers) {
+      offer.slug = String(offer.slug || "").trim();
+      offer.title = String(offer.title || "").trim();
+      offer.status = offer.status === "published" ? "published" : "draft";
+      if (offer.slug && !OFFER_SLUG_PATTERN.test(offer.slug)) {
+        setMsg(`Invalid offer slug: ${offer.slug}. Use lowercase letters, numbers and hyphens.`);
+        setSaving(false);
+        return;
+      }
+      if (offer.slug && offerSlugs.has(offer.slug)) {
+        setMsg(`Duplicate offer slug: ${offer.slug}`);
+        setSaving(false);
+        return;
+      }
+      if (offer.slug) offerSlugs.add(offer.slug);
+      if (offer.status === "published" && (!offer.slug || !offer.title || !String(offer.body || offer.summary || "").trim())) {
+        setMsg("A published offer needs a URL slug, English title and details or summary.");
+        setSaving(false);
+        return;
+      }
+      const href = String(offer.cta_href || "/contact").trim();
+      if (!/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i.test(href)) {
+        setMsg(`Offer ${offer.title || offer.slug || ""} needs a valid internal path or web link.`);
+        setSaving(false);
+        return;
+      }
+    }
+    const heroOfferSlug = String(payload.courses?.hero_offer_slug || "").trim();
+    if (heroOfferSlug) {
+      const heroOffer = offers.find((offer) => offer.slug === heroOfferSlug && offer.status === "published");
+      if (!heroOffer) {
+        setMsg("Select a published offer for the institute hero.");
+        setSaving(false);
+        return;
+      }
+      if (!heroOffer.banner_desktop || !heroOffer.banner_tablet || !heroOffer.banner_mobile) {
+        setMsg("The institute hero offer needs laptop, tablet and mobile banners.");
         setSaving(false);
         return;
       }
@@ -238,7 +289,11 @@ export default function PagesAdmin() {
     });
     if (!error) {
       const { revalidateSiteContent } = await import("@/lib/admin/revalidate");
-      await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road"]);
+      const offerPaths = [
+        ...offers.map((offer) => offer.slug),
+        ...(Array.isArray(latest.pages?.courses?.offers) ? latest.pages.courses.offers : []).map((offer) => offer.slug),
+      ].filter(Boolean).flatMap((slug) => [`/courses/offers/${slug}`, `/hi/courses/offers/${slug}`]);
+      await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road", "/sitemap.xml", ...offerPaths]);
     }
     setMsg(error ? error.message : "Saved! All page copy is live on the site.");
     setSaving(false);
@@ -366,7 +421,7 @@ export default function PagesAdmin() {
 
         {tab === "courses" && (
           <>
-            <HeaderWithHighlight page={page} onChange={onChange} />
+            <CoursesOffersEditor page={page} onChange={onChange} onBannerBusyChange={setBannerUploading} />
             <CtaEditor page={page} onChange={onChange} showWaMessage />
           </>
         )}
