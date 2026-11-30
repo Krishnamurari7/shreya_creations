@@ -242,6 +242,14 @@ export default function PagesAdmin() {
         return;
       }
     }
+    for (const key of ["hero_banner_href", "hero_cta_primary_href", "hero_cta_secondary_href"]) {
+      const href = String(payload.courses?.[key] || "").trim();
+      if (href && !/^(#[a-z0-9_-]+|\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/i.test(href)) {
+        setMsg("Hero links must be a page anchor, internal path, or https:// web link.");
+        setSaving(false);
+        return;
+      }
+    }
     const boutiqueNav = payload.shop?.boutique_nav || [];
     if (!boutiqueNav.length) {
       setMsg("Add at least one boutique menu category before saving.");
@@ -432,6 +440,29 @@ export default function PagesAdmin() {
             />
             <div>
               <ImageUploader label="Fallback hero image" multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
+            </div>
+            <SectionHeading>Hero banner link &amp; buttons</SectionHeading>
+            <p className="admin-muted">
+              Banner link खाली होने पर selected published offer खुलेगा; offer select नहीं है तो banner इसी page के course list तक जाएगा.
+            </p>
+            <div>
+              <label className={ADMIN_LABEL}>Banner click link (optional)</label>
+              <input
+                value={page.hero_banner_href || ""}
+                onChange={(event) => onChange("hero_banner_href", event.target.value)}
+                placeholder="#courses-list or /courses/offers/your-offer"
+                className={ADMIN_INPUT}
+              />
+            </div>
+            <BilingualField label="Primary button" enKey="hero_cta_primary_label" hiKey="hero_cta_primary_label_hi" values={page} onChange={onChange} />
+            <div>
+              <label className={ADMIN_LABEL}>Primary button link</label>
+              <input value={page.hero_cta_primary_href || ""} onChange={(event) => onChange("hero_cta_primary_href", event.target.value)} placeholder="#courses-list" className={ADMIN_INPUT} />
+            </div>
+            <BilingualField label="Secondary button" enKey="hero_cta_secondary_label" hiKey="hero_cta_secondary_label_hi" values={page} onChange={onChange} />
+            <div>
+              <label className={ADMIN_LABEL}>Secondary button link</label>
+              <input value={page.hero_cta_secondary_href || ""} onChange={(event) => onChange("hero_cta_secondary_href", event.target.value)} placeholder="/contact" className={ADMIN_INPUT} />
             </div>
             <CoursesOffersEditor page={page} onChange={onChange} />
             <CtaEditor page={page} onChange={onChange} showWaMessage />
