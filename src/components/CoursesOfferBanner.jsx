@@ -66,14 +66,14 @@ export default function CoursesOfferBanner({ offer, banners, fallback = "", loca
         <div className={hero ? "block w-full" : "overflow-hidden rounded-2xl border border-orange/20 shadow-xl"}>{picture}</div>
       )}
       {hero && ((primaryLabel && primaryHref) || (secondaryLabel && secondaryHref)) ? (
-        <div className="flex flex-col items-stretch justify-center gap-3 bg-[#1d1420] px-4 py-4 sm:flex-row sm:items-center sm:py-5" aria-label={locale === "hi" ? "कोर्स के विकल्प" : "Course actions"}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-stretch justify-center gap-3 bg-gradient-to-t from-[#1d1420]/75 via-[#1d1420]/30 to-transparent px-4 pb-5 pt-12 sm:flex-row sm:items-center sm:pb-8 sm:pt-20" aria-label={locale === "hi" ? "कोर्स के विकल्प" : "Course actions"}>
           {primaryLabel && primaryHref ? (
-            <Link href={primaryHref} className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange px-7 py-3 text-center text-sm font-bold text-white shadow-md transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <Link href={primaryHref} className="pointer-events-auto inline-flex min-h-12 items-center justify-center rounded-full bg-orange px-7 py-3 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {primaryLabel} <span aria-hidden className="ml-2">→</span>
             </Link>
           ) : null}
           {secondaryLabel && secondaryHref ? (
-            <Link href={secondaryHref} className="inline-flex min-h-12 items-center justify-center rounded-full border border-gold/70 bg-white/10 px-7 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <Link href={secondaryHref} className="pointer-events-auto inline-flex min-h-12 items-center justify-center rounded-full border border-gold/70 bg-[#1d1420]/75 px-7 py-3 text-center text-sm font-bold text-white shadow-lg shadow-black/30 backdrop-blur-sm transition-colors hover:bg-[#1d1420]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {secondaryLabel} <span aria-hidden className="ml-2">→</span>
             </Link>
           ) : null}
