@@ -1,12 +1,13 @@
 import Link from "next/link";
 
-export default function CoursesOfferBanner({ offer, locale = "en", linked = true, hero = false }) {
-  if (!offer) return hero ? <div className="h-[var(--header-offset)]" aria-hidden="true" /> : null;
-  const desktop = offer.bannerDesktop || offer.bannerTablet || offer.bannerMobile;
+export default function CoursesOfferBanner({ offer, banners, fallback = "", locale = "en", linked = true, hero = false }) {
+  const desktop = banners?.heroBannerDesktop || offer?.bannerDesktop || fallback ||
+    banners?.heroBannerTablet || offer?.bannerTablet || banners?.heroBannerMobile || offer?.bannerMobile;
   if (!desktop) return hero ? <div className="h-[var(--header-offset)]" aria-hidden="true" /> : null;
-  const tablet = offer.bannerTablet || desktop;
-  const mobile = offer.bannerMobile || tablet;
-  const title = locale === "hi" ? offer.titleHi || offer.title : offer.title;
+  const tablet = banners?.heroBannerTablet || banners?.heroBannerDesktop || offer?.bannerTablet || offer?.bannerDesktop || fallback || desktop;
+  const mobile = banners?.heroBannerMobile || banners?.heroBannerTablet || banners?.heroBannerDesktop ||
+    offer?.bannerMobile || offer?.bannerTablet || offer?.bannerDesktop || fallback || tablet;
+  const title = locale === "hi" ? offer?.titleHi || offer?.title : offer?.title;
   const picture = (
     <picture>
       <source media="(max-width: 639px)" srcSet={mobile} />
@@ -14,12 +15,12 @@ export default function CoursesOfferBanner({ offer, locale = "en", linked = true
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={desktop}
-        alt={title || (locale === "hi" ? "इंस्टिट्यूट ऑफ़र" : "Institute offer")}
+        alt={title || (locale === "hi" ? "श्रेया क्रिएशन फैशन कोर्स" : "Shreya Creation fashion courses")}
         width={1920}
-        height={650}
+        height={900}
         loading="eager"
         fetchPriority={hero ? "high" : "auto"}
-        className="block w-full aspect-[5/6] sm:aspect-[12/7] lg:aspect-[1920/650] object-cover"
+        className="block w-full aspect-[5/6] sm:aspect-video lg:aspect-[32/15] object-cover"
       />
     </picture>
   );
@@ -28,7 +29,7 @@ export default function CoursesOfferBanner({ offer, locale = "en", linked = true
     <div className={hero
       ? "relative z-20 w-full pt-[var(--header-offset)]"
       : "relative z-20 mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"}>
-      {linked ? (
+      {linked && offer?.slug ? (
         <Link
           href={`${locale === "hi" ? "/hi" : ""}/courses/offers/${offer.slug}`}
           aria-label={locale === "hi" ? `${title} की पूरी जानकारी देखें` : `View details for ${title}`}
@@ -44,7 +45,7 @@ export default function CoursesOfferBanner({ offer, locale = "en", linked = true
           ) : null}
         </Link>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-orange/20 shadow-xl">{picture}</div>
+        <div className={hero ? "block w-full" : "overflow-hidden rounded-2xl border border-orange/20 shadow-xl"}>{picture}</div>
       )}
     </div>
   );

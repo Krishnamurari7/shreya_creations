@@ -53,6 +53,7 @@ export default async function CourseOfferPage({ params }) {
   const offer = courseOfferBySlug(site.pages?.courses, slug);
   if (!offer) notFound();
 
+  const activeHeroOffer = site.pages?.courses?.heroOfferSlug === slug;
   const hi = locale === "hi";
   const title = localized(offer, "title", locale);
   const summary = localized(offer, "summary", locale);
@@ -98,7 +99,13 @@ export default async function CourseOfferPage({ params }) {
           ) : null}
         </div>
         <div className="-mx-4 sm:-mx-6 lg:-mx-8">
-          <CoursesOfferBanner offer={offer} locale={locale} linked={false} />
+          <CoursesOfferBanner
+            offer={offer}
+            banners={activeHeroOffer ? site.pages.courses : undefined}
+            fallback={activeHeroOffer ? site.pages.courses.heroImage : ""}
+            locale={locale}
+            linked={false}
+          />
         </div>
         <div className="mx-auto mt-12 grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.7fr)]">
           <div className="rounded-2xl border border-orange/15 bg-white/70 p-6 shadow-sm dark:bg-white/5 sm:p-8">

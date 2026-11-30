@@ -588,6 +588,10 @@ export const PAGE_DEFAULTS = {
       "Learn stitching, fashion designing & boutique training in Patna — blouse, suit, lehenga, gown. Practical Hindi & English courses. Book a free demo class.",
     og_image:
       "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/1786290945897-ewbdy9.jpg",
+    hero_banner_mobile: "",
+    hero_banner_tablet: "",
+    hero_banner_desktop: "",
+    hero_image: MEDIA.slider3,
     header_eyebrow: "Best Fashion Institute in Patna",
     header_eyebrow_hi: "पटना का बेस्ट फैशन इंस्टिट्यूट",
     header_title: "Learn Stitching. Build Your Career. Start Your Own Boutique.",

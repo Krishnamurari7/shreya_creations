@@ -1,97 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ADMIN_INPUT, ADMIN_LABEL } from "@/lib/admin/formClasses";
 import { OFFER_SLUG_PATTERN } from "@/lib/course-offers";
-
-const BANNER_SIZES = {
-  desktop: { label: "Laptop / desktop banner", width: 1920, height: 650 },
-  tablet: { label: "Tablet banner", width: 1200, height: 700 },
-  mobile: { label: "Mobile banner", width: 750, height: 900 },
-};
-
-function BannerUpload({ value, onChange, device, onBusyChange }) {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const size = BANNER_SIZES[device];
-
-  async function upload(file) {
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
-      setMessage("JPG, PNG, WebP or AVIF image चुनें.");
-      return;
-    }
-    if (file.size > 15 * 1024 * 1024) {
-      setMessage("Image 15 MB से छोटी रखें.");
-      return;
-    }
-    setBusy(true);
-    onBusyChange(1);
-    setMessage("");
-    try {
-      let dimensions = "";
-      let smallerThanRecommended = false;
-      if (typeof createImageBitmap === "function") {
-        try {
-          const bitmap = await createImageBitmap(file);
-          dimensions = `${bitmap.width} × ${bitmap.height} px`;
-          smallerThanRecommended = bitmap.width < size.width || bitmap.height < size.height;
-          bitmap.close();
-        } catch {
-          // The server will still validate and store supported image formats.
-        }
-      }
-      const form = new FormData();
-      form.append("file", file);
-      form.append("alt_en", `Institute offer ${device} banner`);
-      const response = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok || !result.url) throw new Error(result.error || "Upload failed.");
-      onChange(result.url);
-      setMessage(dimensions
-        ? `Uploaded: ${dimensions}${smallerThanRecommended ? " · Smaller than recommended; it may look soft on this device." : ""}`
-        : "Uploaded.");
-    } catch (error) {
-      setMessage(error.message || "Upload failed.");
-    } finally {
-      setBusy(false);
-      onBusyChange(-1);
-    }
-  }
-
-  return (
-    <div className="rounded-xl border border-gold/20 p-3">
-      <label className={ADMIN_LABEL}>{size.label}</label>
-      <p className="admin-muted mb-2 text-xs">
-        Recommended {size.width} × {size.height} px · JPG, PNG, WebP or AVIF · max 15 MB
-      </p>
-      {value ? (
-        <div className="mb-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt={`${device} banner preview`} className="max-h-44 w-full rounded-lg bg-black/10 object-contain" />
-        </div>
-      ) : null}
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
-        disabled={busy}
-        onChange={(event) => {
-          upload(event.target.files?.[0]);
-          event.target.value = "";
-        }}
-        className="block w-full text-xs admin-muted file:mr-3 file:rounded-full file:border-0 file:bg-gold/20 file:px-3 file:py-2 file:text-gold"
-      />
-      {value ? (
-        <button type="button" onClick={() => onChange("")} className="mt-2 text-xs text-marigold hover:underline">
-          Remove banner
-        </button>
-      ) : null}
-      {busy ? <p className="mt-2 text-xs text-gold">Uploading…</p> : null}
-      {message ? <p className="mt-2 text-xs admin-muted" role="status">{message}</p> : null}
-    </div>
-  );
-}
 
 function OfferField({ label, value, onChange, type = "text", rows = 4, hint }) {
   return (
@@ -107,16 +18,8 @@ function OfferField({ label, value, onChange, type = "text", rows = 4, hint }) {
   );
 }
 
-export default function CoursesOffersEditor({ page, onChange, onBannerBusyChange }) {
+export default function CoursesOffersEditor({ page, onChange }) {
   const offers = Array.isArray(page.offers) ? page.offers : [];
-  const [uploadingCount, setUploadingCount] = useState(0);
-
-  useEffect(() => {
-    onBannerBusyChange?.(uploadingCount > 0);
-    return () => onBannerBusyChange?.(false);
-  }, [uploadingCount, onBannerBusyChange]);
-
-  const changeBusyCount = (delta) => setUploadingCount((count) => Math.max(0, count + delta));
   const update = (index, key, value) =>
     onChange("offers", (current) =>
       (Array.isArray(current) ? current : []).map((offer, i) =>
@@ -144,9 +47,6 @@ export default function CoursesOffersEditor({ page, onChange, onBannerBusyChange
         cta_label: "Enquire about this offer",
         cta_label_hi: "इस ऑफ़र के बारे में पूछें",
         cta_href: "/contact",
-        banner_desktop: "",
-        banner_tablet: "",
-        banner_mobile: "",
       },
     ]);
   };
@@ -160,20 +60,20 @@ export default function CoursesOffersEditor({ page, onChange, onBannerBusyChange
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-gold">Institute hero banner &amp; offer pages</h2>
+        <h2 className="text-lg font-semibold text-gold">Offer detail pages</h2>
         <p className="admin-muted text-sm">
-          Create an offer, upload its three device banners, publish it, then select it for the institute hero. Clicking the banner opens that offer&apos;s detail page.
+          Create an offer detail page, publish it, then select it as the hero banner&apos;s destination. The three hero images above can be published independently.
         </p>
       </div>
 
       <div>
-        <label className={ADMIN_LABEL}>Offer shown in institute hero</label>
+        <label className={ADMIN_LABEL}>Banner click destination (optional)</label>
         <select
           value={page.hero_offer_slug || ""}
           onChange={(event) => onChange("hero_offer_slug", event.target.value)}
           className={ADMIN_INPUT}
         >
-          <option value="">No offer banner</option>
+          <option value="">Show banner without an offer link</option>
           {offers.filter((offer) => offer.status === "published" && OFFER_SLUG_PATTERN.test(offer.slug || "")).map((offer) => (
             <option key={offer.slug} value={offer.slug}>{offer.title || offer.slug}</option>
           ))}
@@ -188,7 +88,7 @@ export default function CoursesOffersEditor({ page, onChange, onBannerBusyChange
               {OFFER_SLUG_PATTERN.test(offer.slug || "") && offer.status === "published" ? (
                 <Link href={`/courses/offers/${offer.slug}`} target="_blank" className="text-gold hover:underline">View page ↗</Link>
               ) : null}
-              <button type="button" disabled={uploadingCount > 0} onClick={() => removeOffer(index)} className="text-marigold hover:underline disabled:opacity-40">Remove</button>
+              <button type="button" onClick={() => removeOffer(index)} className="text-marigold hover:underline">Remove</button>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -214,17 +114,6 @@ export default function CoursesOffersEditor({ page, onChange, onBannerBusyChange
             <OfferField label="Button link" value={offer.cta_href} onChange={(value) => update(index, "cta_href", value)} hint="Internal path such as /contact, or https:// link." />
             <OfferField label="Button text (English)" value={offer.cta_label} onChange={(value) => update(index, "cta_label", value)} />
             <OfferField label="Button text (Hindi)" value={offer.cta_label_hi} onChange={(value) => update(index, "cta_label_hi", value)} />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-3">
-            {Object.keys(BANNER_SIZES).map((device) => (
-              <BannerUpload
-                key={device}
-                device={device}
-                value={offer[`banner_${device}`] || ""}
-                onChange={(url) => update(index, `banner_${device}`, url)}
-                onBusyChange={changeBusyCount}
-              />
-            ))}
           </div>
         </div>
       ))}

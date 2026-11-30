@@ -8,6 +8,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import RepeaterField from "@/components/admin/RepeaterField";
 import ImageUploader from "@/components/admin/ImageUploader";
 import CoursesOffersEditor from "@/components/admin/CoursesOffersEditor";
+import BoutiqueHeroBannerEditor from "@/components/admin/BoutiqueHeroBannerEditor";
 import { OFFER_SLUG_PATTERN } from "@/lib/course-offers";
 import { boutiqueNavForEditor } from "@/components/admin/BoutiqueNavEditor";
 import {
@@ -54,6 +55,12 @@ const TABS = [
   { id: "faq", label: "FAQ" },
   { id: "ladiesTailor", label: "Ladies Tailor" },
   { id: "boutiqueBoringRoad", label: "Boutique Boring Road" },
+];
+
+const COURSE_HERO_BANNERS = [
+  { key: "hero_banner_mobile", label: "Mobile", width: 750, height: 900, screens: "up to 639px" },
+  { key: "hero_banner_tablet", label: "Tablet", width: 1280, height: 720, screens: "640–1023px" },
+  { key: "hero_banner_desktop", label: "Laptop / desktop", width: 1920, height: 900, screens: "1024px and wider" },
 ];
 
 function emptyPages() {
@@ -231,11 +238,6 @@ export default function PagesAdmin() {
       const heroOffer = offers.find((offer) => offer.slug === heroOfferSlug && offer.status === "published");
       if (!heroOffer) {
         setMsg("Select a published offer for the institute hero.");
-        setSaving(false);
-        return;
-      }
-      if (!heroOffer.banner_desktop || !heroOffer.banner_tablet || !heroOffer.banner_mobile) {
-        setMsg("The institute hero offer needs laptop, tablet and mobile banners.");
         setSaving(false);
         return;
       }
@@ -421,7 +423,17 @@ export default function PagesAdmin() {
 
         {tab === "courses" && (
           <>
-            <CoursesOffersEditor page={page} onChange={onChange} onBannerBusyChange={setBannerUploading} />
+            <SectionHeading>Hero banners by screen size</SectionHeading>
+            <BoutiqueHeroBannerEditor
+              page={page}
+              onChange={onChange}
+              onBusyChange={setBannerUploading}
+              banners={COURSE_HERO_BANNERS}
+            />
+            <div>
+              <ImageUploader label="Fallback hero image" multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
+            </div>
+            <CoursesOffersEditor page={page} onChange={onChange} />
             <CtaEditor page={page} onChange={onChange} showWaMessage />
           </>
         )}

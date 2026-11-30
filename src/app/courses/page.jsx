@@ -55,7 +55,13 @@ export default async function CoursesPage() {
           locale
         )}
       />
-      <CoursesOfferBanner offer={activeCourseOffer(coursesPage)} locale={locale} hero />
+      <CoursesOfferBanner
+        offer={activeCourseOffer(coursesPage)}
+        banners={coursesPage}
+        fallback={coursesPage.heroImage ?? COURSES_DEFAULTS.hero_image}
+        locale={locale}
+        hero
+      />
       <CoursesPageClient courses={courses} whatsapp={site.whatsapp} />
       <InstituteSeoBlocks coursesPage={coursesPage} />
       <PageCTA whatsapp={site.whatsapp} {...pageCtaProps(coursesPage)} overrides={site.pages?.ctaBoxes?.entries} />

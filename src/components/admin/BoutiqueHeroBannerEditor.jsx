@@ -10,7 +10,7 @@ const BANNERS = [
   { key: "hero_image_desktop", label: "Laptop / desktop", width: 1920, height: 900, screens: "1024px and wider" },
 ];
 
-export default function BoutiqueHeroBannerEditor({ page, onChange, onBusyChange }) {
+export default function BoutiqueHeroBannerEditor({ page, onChange, onBusyChange, banners = BANNERS }) {
   const activeUploads = useRef(new Set());
   const [busyKeys, setBusyKeys] = useState(new Set());
   const [messages, setMessages] = useState({});
@@ -49,7 +49,7 @@ export default function BoutiqueHeroBannerEditor({ page, onChange, onBusyChange 
         to publish the selected banners. Missing sizes use the next larger banner, then the fallback hero image.
       </p>
       <div className="grid gap-4 lg:grid-cols-3">
-        {BANNERS.map(({ key, label, width, height, screens }) => {
+        {banners.map(({ key, label, width, height, screens }) => {
           const url = page[key] || "";
           const size = dimensions[key]?.url === url ? dimensions[key] : null;
           const tooSmall = size && (size.width < width * 0.75 || size.height < height * 0.75);
