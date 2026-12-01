@@ -39,7 +39,7 @@ The 24-hour request figures are from `edge_logs` for `GET /storage/v1/object/pub
 ## Changes prepared locally
 
 - New admin image uploads use `browser-image-compression` in the browser, produce WebP full, medium, and thumbnail variants, and target about 250 KB for hero and banner images or 150 KB for normal images where quality allows. The library is imported only when an admin chooses an image. It runs without a CDN worker script.
-- Versioned public Supabase uploads use `cacheControl: "2592000"` (30 days). New local optimized assets use a matching `Cache-Control` header. Existing objects retain their current cache metadata until a separately approved migration.
+- Versioned public Supabase uploads use `cacheControl: "2592000"` (30 days). New local optimized assets use a matching `Cache-Control` header in `public/_headers`, which Cloudflare Workers applies to static assets. Hashed Next.js build files get a one-year immutable header. Existing Supabase objects retain their current cache metadata until a separately approved migration.
 - Homepage video retains its Play, Pause, sound, and slide controls, but does not autoplay or preload. The hero poster remains eager with high fetch priority.
 - Below-the-fold cards and gallery images continue to load lazily. Product, store, admin media, award-picker, and small admin previews now request responsive images or generated thumbnails instead of browser-downloading full originals.
 - Portfolio and admin media galleries show 24 images initially and offer Load more. The award picker does the same. The full gallery remains available on demand.
