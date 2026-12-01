@@ -7,13 +7,14 @@ import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
 import OptimizedImage from "@/components/OptimizedImage";
 
 // Uploads images to the public "media" bucket and returns their public URLs.
-export default function ImageUploader({ value = [], onChange, multiple = true, label = "Images", hero = /hero|banner/i.test(label) }) {
+export default function ImageUploader({ value = [], onChange, multiple = true, label = "Images", hero = /hero|banner/i.test(label), onBusyChange }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const urls = Array.isArray(value) ? value : value ? [value] : [];
 
   const upload = async (files) => {
     setBusy(true);
+    onBusyChange?.(true);
     setErr("");
     const next = [...urls];
     try {
@@ -26,6 +27,7 @@ export default function ImageUploader({ value = [], onChange, multiple = true, l
       setErr(e.message || "Upload failed");
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
 

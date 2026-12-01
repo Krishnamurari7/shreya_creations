@@ -2,6 +2,7 @@ import { getCourses, getLookbookPosts, getPortfolio, getProducts, getSiteSetting
 import { sitemapWithAlternates } from "@/lib/seo";
 import { BOUTIQUE_SERVICES } from "@/lib/boutique-services";
 import { publishedCourseOffers } from "@/lib/course-offers";
+import { publishedCustomPages } from "@/lib/custom-pages";
 
 /** ISR — avoids force-dynamic 500s on Cloudflare edge fetches. */
 export const revalidate = 3600;
@@ -66,6 +67,7 @@ export default async function sitemap() {
 
   let courseEntries = [];
   let offerEntries = [];
+  let customPageEntries = [];
   let productEntries = [];
   let portfolioEntries = [];
   let blogEntries = [];
@@ -95,6 +97,12 @@ export default async function sitemap() {
       localizedEntries(`/courses/offers/${offer.slug}`, {
         changeFrequency: "weekly",
         priority: 0.7,
+      })
+    );
+    customPageEntries = publishedCustomPages(site?.pages?.customPages).flatMap((page) =>
+      localizedEntries(`/pages/${page.slug}`, {
+        changeFrequency: "weekly",
+        priority: page.showOnHome ? 0.7 : 0.5,
       })
     );
     productEntries = (products || [])
@@ -137,6 +145,7 @@ export default async function sitemap() {
     ...storeCatalogEntries,
     ...courseEntries,
     ...offerEntries,
+    ...customPageEntries,
     ...productEntries,
     ...portfolioEntries,
     ...blogEntries,

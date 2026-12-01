@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { pageBottomCtaProps, pickPage } from "@/lib/cms";
 import LazyWhenVisible from "@/components/LazyWhenVisible";
 import HomeBridalHero from "@/components/HomeBridalHero";
+import HomeCustomPageBanners from "@/components/HomeCustomPageBanners";
 import HomeAwardsMarquee from "@/components/HomeAwardsMarquee";
 import SocialFeeds from "@/components/SocialFeeds";
 import HomeCategoryCards from "@/components/CategoryCards";
@@ -82,6 +83,7 @@ function SectionHeader({
 
 export default function HomepageClient({
   home: homeProp,
+  featuredPages = [],
   site,
   ctaOverrides,
   homePopup,
@@ -97,6 +99,8 @@ export default function HomepageClient({
   return (
     <div className="home-page relative z-10 w-full min-w-0 max-w-full overflow-x-clip">
       <HomeBridalHero home={home} lang={lang} site={site} />
+
+      <HomeCustomPageBanners pages={featuredPages} lang={lang} />
 
       <HomeAwardsMarquee home={home} lang={lang} />
 

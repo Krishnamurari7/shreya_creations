@@ -1264,6 +1264,7 @@ export const PAGE_DEFAULTS = {
   ...BOUTIQUE_PAGE_DEFAULTS_WITH_LANDING,
   ctaBoxes: { entries: [] },
   homePopup: DEFAULT_HOME_POPUP,
+  customPages: { entries: [] },
 };
 
 export const PAGE_EDITOR_KEYS = [
@@ -1280,6 +1281,7 @@ export const PAGE_EDITOR_KEYS = [
   "boutiqueBoringRoad",
   ...Object.keys(BOUTIQUE_PAGE_DEFAULTS_WITH_LANDING),
   "ctaBoxes",
+  "customPages",
 ];
 
 export const FEATURE_FIELDS = [

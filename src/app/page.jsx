@@ -10,6 +10,7 @@ import {
 import { PROCESS } from "@/lib/seed";
 import { buildMetadata } from "@/lib/seo";
 import { MEDIA } from "@/lib/media";
+import { publishedCustomPages } from "@/lib/custom-pages";
 import { chromeSiteProps } from "@/lib/site-config";
 
 export const revalidate = 3600;
@@ -55,6 +56,7 @@ export default async function HomePage() {
       <WebMcpRegister courses={courses} />
       <HomepageClient
       home={home}
+      featuredPages={publishedCustomPages(site.pages?.customPages).filter((page) => page.showOnHome)}
       site={chromeSiteProps(site)}
       ctaOverrides={site.pages?.ctaBoxes?.entries}
       homePopup={site.pages?.homePopup}

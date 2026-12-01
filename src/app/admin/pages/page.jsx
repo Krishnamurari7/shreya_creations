@@ -8,8 +8,10 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import RepeaterField from "@/components/admin/RepeaterField";
 import ImageUploader from "@/components/admin/ImageUploader";
 import CoursesOffersEditor from "@/components/admin/CoursesOffersEditor";
+import CustomPagesEditor from "@/components/admin/CustomPagesEditor";
 import BoutiqueHeroBannerEditor from "@/components/admin/BoutiqueHeroBannerEditor";
 import { OFFER_SLUG_PATTERN } from "@/lib/course-offers";
+import { CUSTOM_PAGE_SLUG_PATTERN } from "@/lib/custom-pages";
 import { boutiqueNavForEditor } from "@/components/admin/BoutiqueNavEditor";
 import {
   BilingualField,
@@ -49,6 +51,7 @@ const TABS = [
     path: s.href,
   })),
   { id: "courses", label: "Courses" },
+  { id: "customPages", label: "Custom Pages" },
   { id: "portfolio", label: "Portfolio" },
   { id: "lookbook", label: "Blog" },
   { id: "nri", label: "NRI Clients" },
@@ -91,6 +94,7 @@ export default function PagesAdmin() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
+  const [customUploads, setCustomUploads] = useState(0);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -180,6 +184,10 @@ export default function PagesAdmin() {
   };
 
   const save = async () => {
+    if (customUploads > 0) {
+      setMsg("Wait for image uploads to finish before saving.");
+      return;
+    }
     setSaving(true);
     setMsg("");
     const supabase = createClient();
@@ -250,6 +258,45 @@ export default function PagesAdmin() {
         return;
       }
     }
+    const customPages = Array.isArray(payload.customPages?.entries) ? payload.customPages.entries : [];
+    const customSlugs = new Set();
+    for (const customPage of customPages) {
+      customPage.slug = String(customPage.slug || "").trim();
+      customPage.title = String(customPage.title || "").trim();
+      customPage.status = customPage.status === "published" ? "published" : "draft";
+      customPage.kind = customPage.kind === "page" ? "page" : "offer";
+      if (customPage.slug && !CUSTOM_PAGE_SLUG_PATTERN.test(customPage.slug)) {
+        setMsg(`Invalid custom page slug: ${customPage.slug}. Use lowercase letters, numbers and hyphens.`);
+        setSaving(false);
+        return;
+      }
+      if (customPage.slug && customSlugs.has(customPage.slug)) {
+        setMsg(`Duplicate custom page slug: ${customPage.slug}`);
+        setSaving(false);
+        return;
+      }
+      if (customPage.slug) customSlugs.add(customPage.slug);
+      if (customPage.status === "published") {
+        const hasDetails = String(customPage.body || customPage.summary || "").trim() ||
+          (Array.isArray(customPage.sections) && customPage.sections.some((section) => String(section.body || "").trim()));
+        if (!customPage.slug || !customPage.title || !hasDetails) {
+          setMsg("A published custom page needs a URL slug, English title and details.");
+          setSaving(false);
+          return;
+        }
+        if (customPage.show_on_home && !(customPage.banner_desktop || customPage.banner_mobile)) {
+          setMsg(`Add a banner image before showing ${customPage.title} on the homepage.`);
+          setSaving(false);
+          return;
+        }
+      }
+      const href = String(customPage.cta_href || "/contact").trim();
+      if (!/^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i.test(href)) {
+        setMsg(`Custom page ${customPage.title || customPage.slug || ""} needs a valid internal path or https:// button link.`);
+        setSaving(false);
+        return;
+      }
+    }
     const boutiqueNav = payload.shop?.boutique_nav || [];
     if (!boutiqueNav.length) {
       setMsg("Add at least one boutique menu category before saving.");
@@ -291,9 +338,10 @@ export default function PagesAdmin() {
       return;
     }
     payload.ctaBoxes = latest.pages?.ctaBoxes || { entries: [] };
+    const mergedPages = { ...(latest.pages && typeof latest.pages === "object" && !Array.isArray(latest.pages) ? latest.pages : {}), ...payload };
     const { error } = await supabase.from("settings").upsert({
       id: 1,
-      pages: payload,
+      pages: mergedPages,
       about_pillars: pillars,
       updated_at: new Date().toISOString(),
     });
@@ -303,7 +351,11 @@ export default function PagesAdmin() {
         ...offers.map((offer) => offer.slug),
         ...(Array.isArray(latest.pages?.courses?.offers) ? latest.pages.courses.offers : []).map((offer) => offer.slug),
       ].filter(Boolean).flatMap((slug) => [`/courses/offers/${slug}`, `/hi/courses/offers/${slug}`]);
-      await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road", "/sitemap.xml", ...offerPaths]);
+      const customPaths = [
+        ...customPages.map((entry) => entry.slug),
+        ...(Array.isArray(latest.pages?.customPages?.entries) ? latest.pages.customPages.entries : []).map((entry) => entry.slug),
+      ].filter(Boolean).flatMap((slug) => [`/pages/${slug}`, `/hi/pages/${slug}`]);
+      await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road", "/sitemap.xml", ...offerPaths, ...customPaths]);
     }
     setMsg(error ? error.message : "Saved! All page copy is live on the site.");
     setSaving(false);
@@ -327,7 +379,7 @@ export default function PagesAdmin() {
     <div>
         <AdminPageHeader
         title="Page editor"
-        subtitle="Homepage sections and copy for About, Contact, Boutique categories, Courses, Portfolio, Blog, NRI Clients, and FAQ — English & Hindi."
+        subtitle="Edit existing pages or create new offer and information pages with banners — English & Hindi."
       />
 
       <div className="admin-tabs" role="tablist" aria-label="Page sections">
@@ -351,6 +403,7 @@ export default function PagesAdmin() {
 
       <div className={cn(GLASS, "admin-form-card", "admin-form-card--wide", "space-y-5")}>
         {tab === "home" && <HomeTab home={pages.home} patchPage={patchPage} />}
+        {tab === "customPages" && <CustomPagesEditor page={page} onChange={onChange} onUploadBusyChange={(busy) => setCustomUploads((count) => Math.max(0, count + (busy ? 1 : -1)))} />}
 
         {tab === "about" && (
           <>
@@ -684,8 +737,8 @@ export default function PagesAdmin() {
         )}
 
         <div className="admin-form-actions pt-4">
-          <button type="button" onClick={save} disabled={saving || bannerUploading} className={BTN_PRIMARY}>
-            {bannerUploading ? "Uploading banner…" : saving ? "Saving…" : "Save all pages"}
+          <button type="button" onClick={save} disabled={saving || bannerUploading || customUploads > 0} className={BTN_PRIMARY}>
+            {bannerUploading || customUploads > 0 ? "Uploading image…" : saving ? "Saving…" : "Save all pages"}
           </button>
           {msg && <p className="text-sm text-gold break-words">{msg}</p>}
         </div>
