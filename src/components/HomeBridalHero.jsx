@@ -38,7 +38,7 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
   const configuredCtas = Array.isArray(home.heroBridalCtas) ? home.heroBridalCtas : defaults.hero_bridal_ctas;
   const ctas = configuredCtas.filter((cta) => cta?.label && cta?.href);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
   const videoRef = useRef(null);
@@ -51,6 +51,7 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
   const goTo = (index) => {
     setProgress(0);
     setMuted(true);
+    setPaused(false);
     const next = (index + slides.length) % slides.length;
     if (next === activeIndex && videoRef.current) videoRef.current.currentTime = 0;
     setActiveIndex(next);
@@ -129,12 +130,10 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
               <video
                 key={`${activeIndex}-${videoUrl}`}
                 ref={videoRef}
-                poster={poster || undefined}
-                autoPlay
                 loop={slides.length === 1}
                 muted={muted}
                 playsInline
-                preload="metadata"
+                preload="none"
                 onTimeUpdate={(event) => {
                   const player = event.currentTarget;
                   if (Number.isFinite(player.duration) && player.duration > 0) setProgress(Math.min(100, player.currentTime / player.duration * 100));

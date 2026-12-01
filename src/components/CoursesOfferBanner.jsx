@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { localizedPath } from "@/lib/locale";
+import { resolveMediaSrc } from "@/lib/media";
 
 function safeHeroHref(value, locale) {
   const href = String(value || "").trim();
@@ -26,11 +27,11 @@ export default function CoursesOfferBanner({ offer, banners, fallback = "", loca
   const secondaryHref = safeHeroHref(banners?.heroCtaSecondaryHref, locale);
   const picture = (
     <picture>
-      <source media="(max-width: 639px)" srcSet={mobile} />
-      <source media="(max-width: 1023px)" srcSet={tablet} />
+      <source media="(max-width: 639px)" srcSet={resolveMediaSrc(mobile)} />
+      <source media="(max-width: 1023px)" srcSet={resolveMediaSrc(tablet)} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={desktop}
+        src={resolveMediaSrc(desktop)}
         alt={title || (locale === "hi" ? "श्रेया क्रिएशन फैशन कोर्स" : "Shreya Creation fashion courses")}
         width={1920}
         height={900}

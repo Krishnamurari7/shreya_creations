@@ -49,6 +49,7 @@ export default function RepeaterField({ label, items, onChange, fields, addLabel
                   <label className="admin-label text-[10px]">{f.label}</label>
                   {f.type === "image" ? (
                     <ImageUploader
+                      label={f.label}
                       multiple={false}
                       value={row[f.key] || ""}
                       onChange={(url) => update(index, f.key, url || "")}

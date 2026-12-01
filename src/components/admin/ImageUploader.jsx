@@ -1,58 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { ADMIN_LABEL } from "@/lib/admin/formClasses";
-
-async function compressedUpload(file) {
-  if (file.size < 250_000 || !/^image\/(png|jpeg|webp|avif)$/.test(file.type) || typeof createImageBitmap !== "function") {
-    return file;
-  }
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) { bitmap.close?.(); return file; }
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
-    if (!blob || blob.size >= file.size * 0.85) return file;
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
-  } catch {
-    return file;
-  }
-}
+import { uploadAdminImage } from "@/lib/supabase/upload-admin-image";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
+import OptimizedImage from "@/components/OptimizedImage";
 
 // Uploads images to the public "media" bucket and returns their public URLs.
-export default function ImageUploader({ value = [], onChange, multiple = true, label = "Images" }) {
+export default function ImageUploader({ value = [], onChange, multiple = true, label = "Images", hero = /hero|banner/i.test(label) }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const urls = Array.isArray(value) ? value : value ? [value] : [];
 
   const upload = async (files) => {
-    const supabase = createClient();
-    if (!supabase) {
-      setErr("Connect Supabase to upload images.");
-      return;
-    }
     setBusy(true);
     setErr("");
     const next = [...urls];
     try {
       for (const file of files) {
-        const uploadFile = await compressedUpload(file);
-        const ext = uploadFile.name.split(".").pop();
-        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error } = await supabase.storage.from("media").upload(path, uploadFile, {
-          cacheControl: "3600",
-          upsert: false,
-        });
-        if (error) throw error;
-        const { data } = supabase.storage.from("media").getPublicUrl(path);
-        next.push(data.publicUrl);
+        const result = await uploadAdminImage(file, { hero });
+        next.push(result.url);
       }
       onChange(multiple ? next : next[next.length - 1] || "");
     } catch (e) {
@@ -73,8 +40,7 @@ export default function ImageUploader({ value = [], onChange, multiple = true, l
       <div className="flex flex-wrap gap-3 mb-3">
         {urls.map((u, i) => (
           <div key={i} className="relative h-20 w-16 rounded-lg overflow-hidden border border-gold/20">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt="" className="h-full w-full object-cover" />
+            <OptimizedImage src={mediaVariantUrl(u)} alt="" width={64} height={80} sizes="64px" className="h-full w-full object-cover" />
             <button
               type="button"
               onClick={() => remove(i)}

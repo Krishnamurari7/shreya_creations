@@ -59,7 +59,10 @@ export async function DELETE(request) {
   }
 
   const bucket = session.supabase.storage.from("media");
-  const { error: storageError } = await bucket.remove([path]);
+  const related = path.endsWith("-full.webp")
+    ? [path, path.replace(/-full\.webp$/, "-medium.webp"), path.replace(/-full\.webp$/, "-thumb.webp")]
+    : [path];
+  const { error: storageError } = await bucket.remove(related);
   if (storageError) {
     return NextResponse.json({ error: storageError.message }, { status: 500 });
   }

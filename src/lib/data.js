@@ -303,13 +303,19 @@ export async function getCourseBySlug(slug) {
   }
 }
 
-export async function getPortfolio() {
+const getPortfolioCached = unstable_cache(async () => {
   if (!isSupabaseConfigured()) return seed.PORTFOLIO.map(normalizePortfolioItem);
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.from("portfolio")
+    .select("id,title,caption,category,image,slug,image_alt,featured")
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  return (data?.length ? data : seed.PORTFOLIO).map(normalizePortfolioItem);
+}, ["portfolio-public-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+
+export async function getPortfolio() {
   try {
-    const supabase = createPublicClient();
-    const { data } = await supabase.from("portfolio").select("*").order("sort_order", { ascending: true });
-    const rows = data?.length ? data : seed.PORTFOLIO;
-    return rows.map(normalizePortfolioItem);
+    return await getPortfolioCached();
   } catch {
     return seed.PORTFOLIO.map(normalizePortfolioItem);
   }
@@ -352,7 +358,7 @@ export async function getTrustStats() {
     const supabase = createPublicClient();
     const { data } = await supabase
       .from("trust_stats")
-      .select("*")
+      .select("label,label_hi,value")
       .eq("published", true)
       .order("sort_order", { ascending: true });
     if (!data?.length) return fallback;
@@ -373,7 +379,7 @@ export async function getFaqs() {
     const supabase = createPublicClient();
     const { data } = await supabase
       .from("faqs")
-      .select("*")
+      .select("question,question_hi,answer,answer_hi")
       .eq("published", true)
       .order("sort_order", { ascending: true });
     if (!data?.length) return seed.FAQS;

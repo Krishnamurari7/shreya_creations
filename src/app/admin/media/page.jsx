@@ -11,6 +11,10 @@ import { revalidateSiteContent } from "@/lib/admin/revalidate";
 import { listStorageGalleryImages } from "@/lib/supabase/storage-gallery";
 import { uploadAdminImage } from "@/lib/supabase/upload-admin-image";
 import MediaDeleteDialog from "@/components/admin/MediaDeleteDialog";
+import OptimizedImage from "@/components/OptimizedImage";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
+
+const PAGE_SIZE = 24;
 
 export default function MediaAdmin() {
   const configured = isSupabaseConfigured();
@@ -21,13 +25,14 @@ export default function MediaAdmin() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [storageFallback, setStorageFallback] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const load = useCallback(async () => {
     if (!configured) return setLoading(false);
     setLoading(true);
     const supabase = createClient();
     const [library, storage] = await Promise.all([
-      supabase.from("media_library").select("*").order("created_at", { ascending: false }),
+      supabase.from("media_library").select("id,created_at,file_path,public_url,alt_text_en,alt_text_hi,width,height").order("created_at", { ascending: false }),
       listStorageGalleryImages(supabase)
         .then((data) => ({ data, error: null }))
         .catch((error) => ({ data: [], error })),
@@ -114,11 +119,13 @@ export default function MediaAdmin() {
       ) : rows.length === 0 ? (
         <p className="admin-muted">No media yet. Upload your first image.</p>
       ) : (
+        <>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {rows.map((r) => (
+          {rows.slice(0, visibleCount).map((r) => (
             <div key={r.id} className={cn(GLASS, "rounded-xl", "overflow-hidden")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={r.public_url} alt={r.alt_text_en || ""} className="w-full aspect-square object-cover" />
+              <div className="relative w-full aspect-square">
+                <OptimizedImage src={mediaVariantUrl(r.public_url)} alt={r.alt_text_en || ""} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" />
+              </div>
               <div className="p-2 space-y-2">
                 <p className="text-[10px] admin-muted truncate">{r.file_path}</p>
                 <div className="flex gap-2">
@@ -135,6 +142,12 @@ export default function MediaAdmin() {
             </div>
           ))}
         </div>
+        {visibleCount < rows.length && (
+          <button type="button" className={cn(BTN_SECONDARY, "mt-5")} onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
+            Load more images ({rows.length - visibleCount} remaining)
+          </button>
+        )}
+        </>
       )}
 
       {deleteCandidate && (

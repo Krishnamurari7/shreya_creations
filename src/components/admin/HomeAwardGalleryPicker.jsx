@@ -7,6 +7,10 @@ import { ADMIN_INPUT, ADMIN_LABEL } from "@/lib/admin/formClasses";
 import { PORTFOLIO as SEED_PORTFOLIO } from "@/lib/seed";
 import { listStorageGalleryImages } from "@/lib/supabase/storage-gallery";
 import MediaDeleteDialog from "@/components/admin/MediaDeleteDialog";
+import OptimizedImage from "@/components/OptimizedImage";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
+
+const PAGE_SIZE = 24;
 
 function galleryAsset(row, source, index) {
   const image = source === "portfolio" ? row.image : row.public_url;
@@ -37,6 +41,7 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
   const [loading, setLoading] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState(null);
   const [error, setError] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const load = useCallback(async () => {
     if (!configured) return;
@@ -45,8 +50,8 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
     try {
       const supabase = createClient();
       const [portfolio, media, stored] = await Promise.all([
-        supabase.from("portfolio").select("*").order("sort_order", { ascending: true }),
-        supabase.from("media_library").select("*").order("created_at", { ascending: false }),
+        supabase.from("portfolio").select("id,image,title,caption,image_alt,category").order("sort_order", { ascending: true }),
+        supabase.from("media_library").select("id,file_path,public_url,alt_text_en,alt_text_hi").order("created_at", { ascending: false }),
         listStorageGalleryImages(supabase)
           .then((data) => ({ data, error: null }))
           .catch((error) => ({ data: [], error })),
@@ -145,7 +150,7 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
             key={tab.key}
             type="button"
             aria-pressed={source === tab.key}
-            onClick={() => { setSource(tab.key); setSearch(""); }}
+            onClick={() => { setSource(tab.key); setSearch(""); setVisibleCount(PAGE_SIZE); }}
             className={cn("rounded-full border px-3 py-1.5 text-sm", source === tab.key ? "border-gold bg-gold/15 text-gold" : "border-gold/20 admin-muted")}
           >
             {tab.label} ({rows[tab.key].filter((row) => tab.key === "portfolio" ? row.image : row.public_url).length})
@@ -157,7 +162,7 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
         type="search"
         className={ADMIN_INPUT}
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => { setSearch(event.target.value); setVisibleCount(PAGE_SIZE); }}
         placeholder="Search gallery photos"
         aria-label="Search gallery photos"
       />
@@ -168,7 +173,7 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
       )}
       {matches.length > 0 && (
         <div className="grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
-          {matches.map((asset) => {
+          {matches.slice(0, visibleCount).map((asset) => {
             const selected = isSelected(asset);
             return (
               <div
@@ -182,8 +187,9 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
                   onClick={() => toggle(asset)}
                   className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={asset.image} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  <span className="relative block w-full aspect-square">
+                    <OptimizedImage src={mediaVariantUrl(asset.image)} alt="" fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
+                  </span>
                   <span className="block truncate px-2 pt-2 text-sm font-medium" title={asset.title}>{asset.title}</span>
                   <span className={cn("block px-2 pb-2 text-xs", selected ? "text-gold" : "admin-muted")}>{selected ? "✓ Showing on homepage" : "Add to carousel"}</span>
                 </button>
@@ -204,6 +210,7 @@ export default function HomeAwardGalleryPicker({ items = [], onChange }) {
           })}
         </div>
       )}
+      {visibleCount < matches.length && <button type="button" className="text-gold text-sm underline" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Load more images ({matches.length - visibleCount} remaining)</button>}
       {deleteCandidate && (
         <MediaDeleteDialog
           asset={deleteCandidate}

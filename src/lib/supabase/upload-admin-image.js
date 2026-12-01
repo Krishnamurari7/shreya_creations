@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { prepareImageVariants, VERSIONED_MEDIA_CACHE_CONTROL } from "@/lib/supabase/client-image-variants";
 
 const IMAGE_TYPES = {
   "image/jpeg": "jpg",
@@ -8,30 +9,6 @@ const IMAGE_TYPES = {
 };
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-
-async function prepareImage(file) {
-  if (file.size <= 6 * 1024 * 1024 || typeof createImageBitmap !== "function") return file;
-
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) {
-      bitmap.close?.();
-      return file;
-    }
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
-  } catch {
-    return file;
-  }
-}
 
 async function imageDimensions(file) {
   if (typeof createImageBitmap !== "function") return {};
@@ -46,7 +23,7 @@ async function imageDimensions(file) {
 }
 
 // Upload directly from the admin browser to avoid proxy request limits on Cloudflare.
-export async function uploadAdminImage(file, { folder = "uploads", altEn = "", altHi = "" } = {}) {
+export async function uploadAdminImage(file, { folder = "uploads", altEn = "", altHi = "", hero = false } = {}) {
   if (!IMAGE_TYPES[file?.type]) throw new Error("Choose a JPG, PNG, WebP or AVIF image.");
   if (file.size > MAX_IMAGE_BYTES) throw new Error("Choose an image smaller than 15 MB.");
 
@@ -56,14 +33,26 @@ export async function uploadAdminImage(file, { folder = "uploads", altEn = "", a
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) throw new Error("Session expired. Log in again at /admin/login.");
 
-  const uploadFile = await prepareImage(file);
-  const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${IMAGE_TYPES[uploadFile.type]}`;
-  const { error: storageError } = await supabase.storage.from("media").upload(path, uploadFile, {
-    contentType: uploadFile.type,
-    cacheControl: "3600",
-    upsert: false,
-  });
-  if (storageError) throw storageError;
+  const variants = await prepareImageVariants(file, { hero });
+  const safeFolder = /^[a-z0-9/_-]+$/i.test(folder) && !folder.includes("..") ? folder.replace(/^\/+|\/+$/g, "") : "uploads";
+  const basePath = `${safeFolder}/${Date.now()}-${crypto.randomUUID()}`;
+  const path = `${basePath}-full.webp`;
+  const uploaded = [];
+  try {
+    for (const variant of ["thumb", "medium", "full"]) {
+      const variantPath = `${basePath}-${variant}.webp`;
+      const { error } = await supabase.storage.from("media").upload(variantPath, variants[variant], {
+        contentType: "image/webp",
+        cacheControl: VERSIONED_MEDIA_CACHE_CONTROL,
+        upsert: false,
+      });
+      if (error) throw error;
+      uploaded.push(variantPath);
+    }
+  } catch (error) {
+    if (uploaded.length) await supabase.storage.from("media").remove(uploaded);
+    throw error;
+  }
 
   const { data } = supabase.storage.from("media").getPublicUrl(path);
   const { error: libraryError } = await supabase.from("media_library").insert({
@@ -72,12 +61,14 @@ export async function uploadAdminImage(file, { folder = "uploads", altEn = "", a
     alt_text_en: altEn || null,
     alt_text_hi: altHi || null,
     uploaded_by: auth.user.id,
-    ...(await imageDimensions(uploadFile)),
+    ...(await imageDimensions(variants.full)),
   });
 
   return {
     path,
     url: data.publicUrl,
+    mediumUrl: supabase.storage.from("media").getPublicUrl(`${basePath}-medium.webp`).data.publicUrl,
+    thumbnailUrl: supabase.storage.from("media").getPublicUrl(`${basePath}-thumb.webp`).data.publicUrl,
     warning: libraryError ? "Image uploaded, but its Media Library record could not be saved." : "",
   };
 }

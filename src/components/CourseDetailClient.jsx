@@ -15,6 +15,7 @@ import { getCourseLanding } from "@/lib/course-landings.mjs";
 import CourseLandingSections from "@/components/CourseLandingSections";
 import CoursePdfModal, { coursePdfUrl } from "@/components/CoursePdfModal";
 import { trackLead, trackViewContent } from "@/lib/analytics";
+import OptimizedImage from "@/components/OptimizedImage";
 
 function usePageUrl() {
   const [url, setUrl] = useState("");
@@ -282,10 +283,13 @@ export default function CourseDetailClient({ course, site, faqs = [] }) {
                     allowFullScreen
                   />
                 ) : course.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <OptimizedImage
                     src={course.image}
                     alt={course.image_alt || course.imageAlt || landing?.imageAlt || `${title} Patna`}
+                    width={960}
+                    height={600}
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    priority
                     className="course-detail__image"
                   />
                 ) : (

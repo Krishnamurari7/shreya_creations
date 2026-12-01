@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import CardImage from "@/components/CardImage";
+import OptimizedImage from "@/components/OptimizedImage";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
 
 export default function ProductGallery({ images, title }) {
   const [active, setActive] = useState(0);
@@ -65,8 +67,7 @@ export default function ProductGallery({ images, title }) {
                 )}
               >
                 <div className="relative h-full w-full overflow-hidden rounded-lg card-media card-media--45">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img} alt={`${title} thumbnail ${i + 1}`} />
+                  <OptimizedImage src={mediaVariantUrl(img)} alt={`${title} thumbnail ${i + 1}`} fill sizes="80px" className="object-cover" />
                 </div>
               </button>
             );

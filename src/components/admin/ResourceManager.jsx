@@ -11,6 +11,8 @@ import PdfUploader from "@/components/admin/PdfUploader";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminModal from "@/components/admin/AdminModal";
 import { ADMIN_INPUT, ADMIN_LABEL } from "@/lib/admin/formClasses";
+import OptimizedImage from "@/components/OptimizedImage";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
 
 function friendlyError(message) {
   if (!message) return "Something went wrong. Please try again.";
@@ -388,8 +390,7 @@ export default function ResourceManager({
             return (
               <div key={listKey} className="admin-list-item">
                 {thumb && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={thumb} alt="" className="admin-list-item__media" />
+                  <OptimizedImage src={mediaVariantUrl(thumb)} alt="" width={64} height={64} sizes="64px" className="admin-list-item__media" />
                 )}
                 <div className="admin-list-item__body">
                   {cols.map((c, idx) => (

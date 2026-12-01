@@ -179,7 +179,7 @@ export function BoutiquePageEditor({ page, onChange, publicPath = "/shop", varia
       </div>
       <div>
         <label className={ADMIN_LABEL}>OG / social image</label>
-        <ImageUploader value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
+        <ImageUploader label="OG / social image" multiple={false} value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
       </div>
 
       <SectionHeading>Page title</SectionHeading>
@@ -190,6 +190,7 @@ export function BoutiquePageEditor({ page, onChange, publicPath = "/shop", varia
       <div>
         <label className={ADMIN_LABEL}>Fallback hero image</label>
         <ImageUploader
+          label="Fallback hero image"
           multiple={false}
           value={page.hero_image || ""}
           onChange={(url) => onChange("hero_image", url)}
@@ -673,7 +674,7 @@ function SingleImage({ label, pageKey, page, onChange, hint }) {
     <div>
       <label className={ADMIN_LABEL}>{label}</label>
       {hint ? <p className="admin-muted mb-2">{hint}</p> : null}
-      <ImageUploader multiple={false} value={page[pageKey] || ""} onChange={(url) => onChange(pageKey, url || "")} />
+      <ImageUploader label={label} multiple={false} value={page[pageKey] || ""} onChange={(url) => onChange(pageKey, url || "")} />
     </div>
   );
 }
@@ -700,7 +701,7 @@ export function NriPageEditor({ page, onChange }) {
       />
       <div>
         <label className={ADMIN_LABEL}>OG / social image (optional — falls back to hero image)</label>
-        <ImageUploader value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
+        <ImageUploader label="OG / social image" multiple={false} value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
       </div>
       <ImageAltFields label="Social image alt" enKey="image_alt" hiKey="image_alt_hi" page={page} onChange={onChange} />
 
@@ -716,7 +717,7 @@ export function NriPageEditor({ page, onChange }) {
       />
       <div>
         <label className={ADMIN_LABEL}>Hero image</label>
-        <ImageUploader multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
+        <ImageUploader label="Hero image" multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
       </div>
       <ImageAltFields label="Hero image alt" enKey="hero_image_alt" hiKey="hero_image_alt_hi" page={page} onChange={onChange} />
       <SectionHeading>Hero buttons</SectionHeading>

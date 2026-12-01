@@ -71,6 +71,10 @@ const nextConfig = {
     ];
     return [
       {
+        source: "/optimized-media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, immutable" }],
+      },
+      {
         source: "/(.*)",
         headers: securityHeaders,
       },

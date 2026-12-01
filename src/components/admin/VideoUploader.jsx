@@ -25,7 +25,7 @@ export default function VideoUploader({ value = "", onChange }) {
       const ext = file.type === "video/webm" ? "webm" : "mp4";
       const path = `home-hero/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: uploadError } = await supabase.storage.from("media").upload(path, file, {
-        cacheControl: "3600",
+        cacheControl: "2592000",
         contentType: file.type,
         upsert: false,
       });

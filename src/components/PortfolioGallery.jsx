@@ -10,6 +10,8 @@ import CardImage from "@/components/CardImage";
 import { Glass3DCard } from "@/components/Glass3DCard";
 import { staggerDelay } from "@/lib/motion";
 
+const PAGE_SIZE = 24;
+
 export default function PortfolioGallery({ items = [], fullPage = false }) {
   const [mounted, setMounted] = useState(false);
   const categories = useMemo(() => {
@@ -18,9 +20,11 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
   }, [items]);
 
   const [active, setActive] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   const filtered = active === "All" ? items : items.filter((i) => i.category === active);
+  const visible = filtered.slice(0, visibleCount);
   const lightbox = lightboxIndex !== null ? filtered[lightboxIndex] : null;
 
   const openLightbox = useCallback((item) => {
@@ -64,7 +68,7 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
         return (
           <button
             key={c}
-            onClick={() => setActive(c)}
+            onClick={() => { setActive(c); setVisibleCount(PAGE_SIZE); }}
             className={cn(
               "min-h-11 shrink-0 whitespace-nowrap px-4 py-2.5 rounded-full text-xs font-semibold tracking-widest uppercase transition-all duration-300",
               isSelected
@@ -98,8 +102,9 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
           <p className="text-ink mt-4 font-normal">No pieces in this category yet. Check back soon!</p>
         </Glass3DCard>
       ) : (
+        <>
         <div className="portfolio-masonry columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 [&>*]:mb-4">
-          {filtered.map((item, idx) => {
+          {visible.map((item, idx) => {
             const alt = item.image_alt || item.imageAlt || `${item.title || "Portfolio piece"} Patna`;
             const href = item.slug ? `/portfolio/${item.slug}` : null;
             const className = cn(
@@ -171,6 +176,14 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
             );
           })}
         </div>
+        {visibleCount < filtered.length && (
+          <div className="mt-8 text-center">
+            <button type="button" className={cn(FILTER_PILL, "min-h-11 rounded-full px-6 py-3 text-sm")} onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
+              Load more ({filtered.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {mounted &&

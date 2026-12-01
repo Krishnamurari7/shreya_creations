@@ -24,7 +24,7 @@ export default function BoutiqueHeroBannerEditor({ page, onChange, onBusyChange,
     setBusyKeys(new Set(activeUploads.current));
     onBusyChange?.(true);
     try {
-      const result = await uploadAdminImage(file, { folder: "banners" });
+      const result = await uploadAdminImage(file, { folder: "banners", hero: true });
       onChange(key, result.url);
       setDimensions((current) => ({ ...current, [key]: null }));
       if (result.warning) {

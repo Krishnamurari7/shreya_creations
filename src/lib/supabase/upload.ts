@@ -34,7 +34,7 @@ export async function uploadMediaImage(
 
   const { error: upErr } = await admin.storage.from("media").upload(mainPath, bytes, {
     contentType: file.type,
-    cacheControl: "3600",
+    cacheControl: "2592000",
     upsert: false,
   });
   if (upErr) throw upErr;

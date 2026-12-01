@@ -1,5 +1,5 @@
 const IMAGE_FILE = /\.(?:avif|gif|jpe?g|png|webp)$/i;
-const THUMBNAIL_FILE = /-thumb\.(?:avif|gif|jpe?g|png|webp)$/i;
+const THUMBNAIL_FILE = /-(?:thumb|medium)\.(?:avif|gif|jpe?g|png|webp)$/i;
 
 /** List images already saved in the public Supabase media bucket. */
 export async function listStorageGalleryImages(supabase, maxImages = 1000) {

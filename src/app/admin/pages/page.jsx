@@ -361,7 +361,7 @@ export default function PagesAdmin() {
             <BilingualField label="Headline highlight" enKey="hero_title_highlight" hiKey="hero_title_highlight_hi" values={page} onChange={onChange} />
             <div>
               <label className={ADMIN_LABEL}>Hero image</label>
-              <ImageUploader multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
+              <ImageUploader label="Hero image" multiple={false} value={page.hero_image || ""} onChange={(url) => onChange("hero_image", url)} />
             </div>
             <SectionHeading>Section titles</SectionHeading>
             <BilingualField label="Pillars section title" enKey="pillars_title" hiKey="pillars_title_hi" values={page} onChange={onChange} />
@@ -522,7 +522,7 @@ export default function PagesAdmin() {
             </div>
             <div>
               <label className={ADMIN_LABEL}>OG / social image</label>
-              <ImageUploader value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
+              <ImageUploader label="OG / social image" multiple={false} value={page.og_image || ""} onChange={(url) => onChange("og_image", url)} />
             </div>
             <BilingualTextarea
               label="SEO intro paragraph"

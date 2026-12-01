@@ -1,4 +1,5 @@
 /** Supabase public media — site-defaults uploads + known studio assets. */
+import staticMediaMap from "@/lib/static-media-map.json";
 const SB_MEDIA = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media";
 const SB_DEFAULTS = `${SB_MEDIA}/site-defaults`;
 
@@ -87,6 +88,7 @@ const LEGACY_PNG_EXT = /\.png$/i;
 export function resolveMediaSrc(src) {
   if (!src || typeof src !== "string") return src;
   if (OPTIMIZED_HOMEPAGE_IMAGES[src]) return OPTIMIZED_HOMEPAGE_IMAGES[src];
+  if (staticMediaMap[src]) return staticMediaMap[src];
   if (src.includes("supabase.co/storage")) return src;
   if (LOCAL_TO_SUPABASE[src]) return LOCAL_TO_SUPABASE[src];
   if (src.startsWith("/") && !src.startsWith("//") && LEGACY_PNG_EXT.test(src)) {

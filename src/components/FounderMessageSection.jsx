@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import CardImage from "@/components/CardImage";
+import OptimizedImage from "@/components/OptimizedImage";
 import {
   GLASS,
   HOME_BAND_WHITE,
@@ -99,7 +100,7 @@ function FounderMessageSlider({ slides }) {
                   </blockquote>
                   <div className="founder-quote-card__author">
                     <div className="founder-quote-card__avatar" aria-hidden>
-                      <img src={s.image} alt="" />
+                      <OptimizedImage src={s.image} alt="" width={64} height={64} sizes="64px" />
                     </div>
                     <div className="founder-quote-card__meta min-w-0">
                       <p className="founder-quote-card__name">{s.name}</p>
