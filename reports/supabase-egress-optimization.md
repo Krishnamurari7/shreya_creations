@@ -39,6 +39,7 @@ The 24-hour request figures are from `edge_logs` for `GET /storage/v1/object/pub
 ## Changes prepared locally
 
 - New admin image uploads use `browser-image-compression` in the browser, produce WebP full, medium, and thumbnail variants, and target about 250 KB for hero and banner images or 150 KB for normal images where quality allows. The library is imported only when an admin chooses an image. It runs without a CDN worker script.
+- Social preview metadata for prepared static images uses compact local JPEGs, preserving the JPEG format expected by major sharing crawlers while avoiding requests for large Supabase originals.
 - Versioned public Supabase uploads use `cacheControl: "2592000"` (30 days). New local optimized assets use a matching `Cache-Control` header in `public/_headers`, which Cloudflare Workers applies to static assets. Hashed Next.js build files get a one-year immutable header. Existing Supabase objects retain their current cache metadata until a separately approved migration.
 - Homepage video retains its Play, Pause, sound, and slide controls, but does not autoplay or preload. The hero poster remains eager with high fetch priority.
 - Below-the-fold cards and gallery images continue to load lazily. Product, store, admin media, award-picker, and small admin previews now request responsive images or generated thumbnails instead of browser-downloading full originals.
@@ -51,6 +52,8 @@ The 24-hour request figures are from `edge_logs` for `GET /storage/v1/object/pub
 The read-only migration plan found **129 non-static images totaling 179.30 MB** above the normal or hero targets. It excludes **43 statically referenced images**, which need code-aware handling. These 129 originals are still present and unchanged. No optimized replacement has been uploaded for them yet.
 
 Twelve large static images were downloaded once and converted into local WebP files for the existing website host. Their combined source size was **11.39 MB** and the new files total **1.96 MB**, an **82.8% byte reduction**. Three of the twelve were already served from existing local optimized files, so the incremental set is **nine images: 5.83 MB to 1.56 MB, a 73.2% reduction**. This is a file-size comparison, not a post-deployment traffic measurement.
+
+Twelve matching social-preview JPEGs total **2.18 MB**. They retain a format supported by major sharing crawlers and are served from the existing website host; individual files are at most 250 KB. A local production-build check confirmed `/courses` emits the compact local JPEG as its `og:image`.
 
 If the staged migration replaces the heavily requested database images, image demand stays similar, and image bytes fall by the target **70–85%**, the sampled 297.76 MB/day of image traffic would become approximately **44.66–89.33 MB/day**. That is a scenario, not an observed after value. Video bytes at page load should fall to zero; later visitor Play actions will still serve video, so realized savings depend on play rate. PDF bytes are not included in the image reduction target.
 

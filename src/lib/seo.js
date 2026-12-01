@@ -4,6 +4,7 @@ import { pickFaq, UI } from "@/lib/i18n";
 import { educationalOrganizationId, SCHEMA_STREET_ADDRESS } from "@/lib/json-ld";
 
 import { MEDIA } from "@/lib/media";
+import staticSocialMediaMap from "@/lib/static-social-media-map.json";
 
 export const DEFAULT_OG_IMAGE = MEDIA.heroStudioBanner;
 
@@ -300,9 +301,11 @@ export function buildMetadata({
   const enUrl = `${siteUrl}${enPath}`;
   const hiUrl = `${siteUrl}${hiPath}`;
   const isHi = locale === "hi";
-  const imageUrl = absoluteUrl(image);
-  const secureUrl = absoluteUrl(imageSecureUrl || image);
-  const imageType = ogImageType(image);
+  const socialImage = staticSocialMediaMap[image] || image;
+  const socialSecureImage = staticSocialMediaMap[imageSecureUrl || image] || imageSecureUrl || socialImage;
+  const imageUrl = absoluteUrl(socialImage);
+  const secureUrl = absoluteUrl(socialSecureImage);
+  const imageType = ogImageType(socialImage);
 
   return {
     title: { absolute: title },
