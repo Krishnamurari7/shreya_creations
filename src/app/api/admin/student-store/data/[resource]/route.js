@@ -22,14 +22,14 @@ const settingsSchema = z.object({ public_shopping: z.boolean(), pickup_enabled: 
 const readResources = {
   ...Object.fromEntries(Object.entries(schemas).map(([key, value]) => [key, value.table])),
   settings: "store_settings", orders: "store_orders", order_items: "store_order_items", payments: "store_payments",
-  inventory: "store_inventory", movements: "store_inventory_movements", students: "store_student_links",
+  inventory: "store_inventory", movements: "store_inventory_movements", students: "store_student_links", admissions: "store_admissions",
   receipts: "store_receipts", courses: "courses", registrations: "student_registrations",
 };
 export async function GET(_request, { params }) {
   const ctx = await adminContext(); if (ctx.error) return ctx.error;
   const { resource } = await params;
   const table = readResources[resource]; if (!table) return failure("Unknown resource", 404);
-  const columns = resource === "registrations" ? "id,name,email,status,course_name" : "*";
+  const columns = resource === "registrations" ? "id,name,email" : "*";
   const { data, error } = await ctx.db.from(table).select(columns).limit(resource === "orders" ? 200 : 500);
   return error ? failure(error.message, 500) : json({ rows: data });
 }

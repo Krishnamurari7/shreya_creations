@@ -16,8 +16,6 @@ const registrationSchema = z.object({
   phone: z.string().trim().min(10).max(20),
   whatsapp_phone: z.string().max(20).optional().default(""),
   email: z.union([z.literal(""), z.string().email().max(254)]).optional().default(""),
-  locale: z.enum(["en", "hi"]).optional().default("en"),
-  source_page: z.string().max(500).optional(),
   website: z.string().optional(),
 }).strict();
 
@@ -101,8 +99,6 @@ export async function POST(request) {
       phone: data.phone.trim(),
       whatsapp_phone: data.whatsapp_phone.trim() || null,
       email: data.email.trim() || null,
-      locale: data.locale,
-      source_page: data.source_page?.startsWith("/hi/register") ? "/hi/register" : "/register",
     });
 
     if (error) {

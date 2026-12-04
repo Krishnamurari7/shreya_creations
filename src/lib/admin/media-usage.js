@@ -9,7 +9,6 @@ const TABLES = {
   products: { label: "Boutique products", columns: "id,title,images,og_image" },
   testimonials: { label: "Testimonials", columns: "id,name,photo,video_url" },
   questions: { label: "Quiz questions", columns: "id,question_text,image_url,options" },
-  student_registrations: { label: "Student registrations", columns: "id,name,passport_photo_url" },
   users: { label: "User profiles", columns: "id,full_name,avatar_url" },
 };
 

@@ -3,12 +3,10 @@ import { productCards, kitCards } from "@/lib/student-store/server";
 export const dynamic = "force-dynamic";
 export async function GET() {
   const ctx = await customerContext(); if (ctx.error) return ctx.error;
-  const { data: links, error: linkError } = await ctx.db.from("store_student_links").select("registration_id").eq("user_id", ctx.user.id).limit(10);
+  const { data: links, error: linkError } = await ctx.db.from("store_student_links").select("registration_id,store_admissions!inner(course_id)").eq("user_id", ctx.user.id).limit(10);
   if (linkError) return failure("Recommendations could not be loaded", 500);
   if (!links?.length) return json({ courses: [], verified: false });
-  const { data: registrations, error: registrationError } = await ctx.db.from("student_registrations").select("id,course_id,status").in("id", links.map(x => x.registration_id)).eq("status", "admitted");
-  if (registrationError) return failure("Recommendations could not be loaded", 500);
-  const ids = [...new Set((registrations || []).map(x => x.course_id).filter(Boolean))];
+  const ids = [...new Set(links.map(x => x.store_admissions?.course_id).filter(Boolean))];
   if (!ids.length) return json({ courses: [], verified: false });
   const { data: courses, error: courseError } = await ctx.db.from("courses").select("id,title").in("id", ids);
   if (courseError) return failure("Recommendations could not be loaded", 500);

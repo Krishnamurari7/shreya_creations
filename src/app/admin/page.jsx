@@ -18,7 +18,7 @@ export default async function Dashboard() {
     { label: "FAQs", value: counts.faqs, href: "/admin/faqs" },
     { label: "Blog", value: counts.lookbook, href: "/admin/lookbook" },
     { label: "Enquiries", value: counts.inquiries, href: "/admin/enquiries", badge: counts.unreadEnquiries },
-    { label: "Registrations", value: counts.registrations, href: "/admin/registrations", badge: counts.unreadRegistrations },
+    { label: "Registrations", value: counts.registrations, href: "/admin/registrations" },
   ];
 
   const sitePages = [

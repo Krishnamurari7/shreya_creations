@@ -8,7 +8,7 @@ export async function GET(request) {
     const cart = await cartDetails(ctx.db, ctx.user.id);
     if (!cart.items.length || cart.items.some(i => i.unavailable)) return failure("Cart contains unavailable items", 409);
     const { settings } = cart;
-    const { data: links } = await ctx.db.from("store_student_links").select("registration_id,student_registrations!inner(status)").eq("user_id", ctx.user.id).eq("student_registrations.status", "admitted");
+    const { data: links } = await ctx.db.from("store_student_links").select("registration_id,store_admissions!inner(registration_id)").eq("user_id", ctx.user.id);
     if (!settings.public_shopping && !links?.length) return failure("A verified admitted student account is required", 403);
     let delivery = 0, shippingTax = 0, estimate = null;
     if (method === "pickup") {

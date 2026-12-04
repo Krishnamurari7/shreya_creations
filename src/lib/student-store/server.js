@@ -108,7 +108,7 @@ export async function cartDetails(db, userId) {
   const kitIds = (rows || []).map(r => r.kit_id).filter(Boolean);
   const [products, kits, settings, links] = await Promise.all([
     productCards(db, { ids: productIds, limit: productIds.length }), kitCards(db, { ids: kitIds, limit: kitIds.length }), storeSettings(db),
-    db.from("store_student_links").select("registration_id,student_registrations!inner(status)").eq("user_id", userId).eq("student_registrations.status", "admitted"),
+    db.from("store_student_links").select("registration_id,store_admissions!inner(registration_id)").eq("user_id", userId),
   ]);
   const discountBps = settings.student_discount_enabled && links.data?.length ? settings.student_discount_bps || 0 : 0;
   let subtotal = 0, tax = 0, discount = 0;

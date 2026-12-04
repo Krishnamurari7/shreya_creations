@@ -91,8 +91,6 @@ export default function StudentRegistrationForm() {
           phone: phone.trim(),
           whatsapp_phone: whatsapp.trim(),
           email: email.trim(),
-          locale: lang,
-          source_page: window.location.pathname,
           website,
         }),
       });

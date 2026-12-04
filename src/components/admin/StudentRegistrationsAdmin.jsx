@@ -1,15 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { GLASS, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { downloadAdmissionFormPdf } from "@/lib/admission-form-pdf";
 
-const STATUSES = ["pending", "reviewed", "admitted", "rejected"];
-const REGISTRATION_COLUMNS = "id,created_at,updated_at,name,guardian_name,date_of_birth,gender,phone,whatsapp_phone,email,locale,source_page,status,admission_number,is_read,notes";
-const CSV_COLUMNS = ["created_at", "name", "guardian_name", "date_of_birth", "gender", "phone", "whatsapp_phone", "email", "status", "admission_number", "is_read", "notes"];
+const REGISTRATION_COLUMNS = "id,created_at,name,guardian_name,date_of_birth,gender,phone,whatsapp_phone,email";
+const CSV_COLUMNS = ["name", "guardian_name", "date_of_birth", "gender", "phone", "whatsapp_phone", "email"];
 
 function phoneDigits(phone) {
   const digits = String(phone || "").replace(/\D/g, "");
@@ -41,8 +40,6 @@ export default function StudentRegistrationsAdmin() {
   const configured = isSupabaseConfigured();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState("");
-  const [filterFrom, setFilterFrom] = useState("");
   const [toast, setToast] = useState("");
   const [pdfBusyId, setPdfBusyId] = useState("");
 
@@ -65,24 +62,6 @@ export default function StudentRegistrationsAdmin() {
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = useMemo(() => rows.filter((row) => {
-    if (filterStatus && row.status !== filterStatus) return false;
-    if (filterFrom && String(row.created_at).slice(0, 10) < filterFrom) return false;
-    return true;
-  }), [rows, filterStatus, filterFrom]);
-  const unread = rows.filter((row) => !row.is_read).length;
-
-  const saveField = async (row, fields) => {
-    const supabase = createClient();
-    const { error } = await supabase.from("student_registrations")
-      .update({ ...fields, updated_at: new Date().toISOString() })
-      .eq("id", row.id);
-    if (error) showToast(error.message);
-    else {
-      setRows((previous) => previous.map((item) => item.id === row.id ? { ...item, ...fields } : item));
-      showToast("Saved");
-    }
-  };
 
   const downloadPdf = async (row) => {
     try {
@@ -96,7 +75,7 @@ export default function StudentRegistrationsAdmin() {
   };
 
   const exportCsv = () => {
-    const lines = [CSV_COLUMNS.join(","), ...filtered.map((row) => CSV_COLUMNS.map((key) => csvCell(row[key])).join(","))];
+    const lines = [CSV_COLUMNS.join(","), ...rows.map((row) => CSV_COLUMNS.map((key) => csvCell(row[key])).join(","))];
     const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -114,39 +93,24 @@ export default function StudentRegistrationsAdmin() {
   </div>;
 
   return <div>
-    <AdminPageHeader title="Student registrations" subtitle={`${unread} unread · ${rows.length} total submissions`}
+    <AdminPageHeader title="Student registrations" subtitle={`${rows.length} total submissions`}
       action={<button type="button" onClick={exportCsv} className={BTN_SECONDARY}>Export CSV</button>} />
 
     {toast && <div className="mb-4 rounded-xl border border-orange/30 bg-orange/10 px-4 py-2 text-sm text-orange-light" role="status">{toast}</div>}
 
-    <div className={cn(GLASS, "mb-4 flex flex-wrap gap-3 rounded-2xl p-4")}>
-      <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="admin-input max-w-[10rem]" aria-label="Filter by status">
-        <option value="">All statuses</option>
-        {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-      </select>
-      <input type="date" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} className="admin-input max-w-[11rem]" aria-label="From date" />
-      <button type="button" onClick={() => { setFilterStatus(""); setFilterFrom(""); }} className={BTN_SECONDARY}>Clear filters</button>
-    </div>
-
-    {loading ? <p className="admin-muted">Loading…</p> : filtered.length === 0 ? <p className="admin-muted">No student registrations yet.</p> :
-      <ul className="space-y-3 sm:space-y-4">{filtered.map((row) => {
+    {loading ? <p className="admin-muted">Loading…</p> : rows.length === 0 ? <p className="admin-muted">No student registrations yet.</p> :
+      <ul className="space-y-3 sm:space-y-4">{rows.map((row) => {
         const phone = phoneDigits(row.phone);
         const whatsapp = phoneDigits(row.whatsapp_phone || row.phone);
-        return <li key={row.id} className={cn(GLASS, "rounded-2xl p-4 sm:p-5", !row.is_read && "border-orange/40")}>
+        return <li key={row.id} className={cn(GLASS, "rounded-2xl p-4 sm:p-5")}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="admin-inquiry-meta"><span className="font-medium">{row.name}</span><span>{new Date(row.created_at).toLocaleString("en-IN")}</span></div>
-              <div className="admin-muted mt-1 flex flex-wrap gap-2 text-xs">
-                <span className="uppercase tracking-wider">{row.status || "pending"}</span>
-                {row.admission_number && <span>Adm: {row.admission_number}</span>}
-                {!row.is_read && <span className="text-orange">Unread</span>}
-              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => downloadPdf(row)} disabled={pdfBusyId === row.id} className={BTN_PRIMARY}>{pdfBusyId === row.id ? "Preparing…" : "Download PDF"}</button>
               {phone && <a href={`tel:+${phone}`} className={BTN_SECONDARY}>Call</a>}
               {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={BTN_SECONDARY}>WhatsApp</a>}
-              <button type="button" onClick={() => saveField(row, { is_read: !row.is_read })} className={BTN_SECONDARY}>{row.is_read ? "Mark unread" : "Mark read"}</button>
             </div>
           </div>
 
@@ -160,19 +124,6 @@ export default function StudentRegistrationsAdmin() {
             <Detail label="Email ID" value={row.email} />
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs uppercase tracking-wider text-gold/80">Status
-              <select className="admin-input mt-1 w-full" value={row.status || "pending"} onChange={(e) => saveField(row, { status: e.target.value })}>
-                {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-              </select>
-            </label>
-            <label className="text-xs uppercase tracking-wider text-gold/80">Admission number
-              <input className="admin-input mt-1 w-full" defaultValue={row.admission_number || ""} onBlur={(e) => { if ((row.admission_number || "") !== e.target.value) saveField(row, { admission_number: e.target.value || null }); }} placeholder="e.g. SC-2026-042" />
-            </label>
-          </div>
-          <label className="mt-3 block text-xs uppercase tracking-wider text-gold/80">Notes
-            <textarea className="admin-input mt-1 w-full" rows={2} defaultValue={row.notes || ""} onBlur={(e) => { if ((row.notes || "") !== e.target.value) saveField(row, { notes: e.target.value }); }} placeholder="Internal notes…" />
-          </label>
         </li>;
       })}</ul>}
   </div>;
