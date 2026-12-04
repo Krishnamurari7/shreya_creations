@@ -113,7 +113,7 @@ export default async function RootLayout({ children }) {
     <html lang="en" className={latinFontVariables} suppressHydrationWarning>
       <head>
         {/* Google tag */}
-        <script async src="https://www.googletagmanager.com/gtm.js?id=AW-11033186057"></script>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KR5S7H2V"></script>
         <script
           dangerouslySetInnerHTML={{
             __html: `window.dataLayer = window.dataLayer || [];
