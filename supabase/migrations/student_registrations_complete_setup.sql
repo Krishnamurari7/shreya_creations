@@ -1,6 +1,6 @@
 -- Current seven-field registration setup for new installations.
 -- Historical enrollment and invoice migrations are superseded by
--- 20261204173000_registration_seven_fields.sql on existing installations.
+-- 20261204160040_registration_seven_fields.sql on existing installations.
 
 create table if not exists public.student_registrations (
   id              uuid primary key default gen_random_uuid(),
