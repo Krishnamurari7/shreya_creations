@@ -11468,6 +11468,36 @@ body.admin-mode .admin-content select option {
   color: #f5f0e8;
 }
 
+/* Keep recruitment cards and their form controls on the same admin palette. */
+body.admin-mode .employer-requests-admin {
+  --surface: #1b1323;
+  --text: #f5f0e8;
+  --text-rgb: 245, 240, 232;
+  --ink: #f5f0e8;
+  --text-muted: #d1c3b8;
+  color: #f5f0e8;
+}
+
+body.admin-mode .employer-requests-admin .admin-input,
+body.admin-mode .employer-requests-admin input:not([type="checkbox"]):not([type="file"]):not([type="radio"]),
+body.admin-mode .employer-requests-admin textarea,
+body.admin-mode .employer-requests-admin select {
+  background: #281e30;
+  color: #f5f0e8;
+  border-color: #9b654c;
+}
+
+body.admin-mode .employer-requests-admin .admin-input::placeholder,
+body.admin-mode .employer-requests-admin input::placeholder,
+body.admin-mode .employer-requests-admin textarea::placeholder {
+  color: #d1c3b8;
+  opacity: 1;
+}
+
+body.admin-mode .employer-requests-admin .admin-muted {
+  color: #d1c3b8;
+}
+
 body.admin-mode .admin-content input[type="file"] {
   font-size: 0.8125rem;
   color: rgba(245, 240, 232, 0.75);

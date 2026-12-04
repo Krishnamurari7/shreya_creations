@@ -95,7 +95,7 @@ export default function EmployerStaffRequestsAdmin({ userId }) {
   const interviewField = (matchId, key, value) => setInterviewForms((old) => ({ ...old, [matchId]: { ...old[matchId], [key]: value } }));
 
   if (loading && !requests.length) return <div><AdminPageHeader title="Employer Staff Requests" /><p className="admin-muted">Loading requests…</p></div>;
-  return <div className="space-y-5">
+  return <div className="employer-requests-admin space-y-5">
     <AdminPageHeader title="Employer Staff Requests" subtitle={`${requests.length} total requests`} />
     {message && <p role="status" className="rounded-xl border border-orange/30 bg-orange/10 p-3 text-sm text-ink">{message}</p>}
     {selected ? <>
