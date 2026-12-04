@@ -13,10 +13,10 @@ create table if not exists public.student_registrations (
   date_of_birth   date,
   gender          text,
   address         text,
-  city            text default 'Patna',
+  city            text,
 
   course_id       uuid,
-  course_name     text not null,
+  course_name     text,
   course_slug     text,
   preferred_batch text,
 
@@ -38,6 +38,10 @@ create table if not exists public.student_registrations (
 );
 
 -- Enrollment / form extras
+alter table public.student_registrations
+  alter column course_name drop not null,
+  alter column city drop default;
+
 alter table public.student_registrations
   add column if not exists whatsapp_phone text,
   add column if not exists district text,
@@ -112,6 +116,8 @@ create policy "registrations_admin_delete"
   to authenticated
   using (public.is_admin());
 
-revoke select on public.student_registrations from anon;
-grant insert on public.student_registrations to anon;
+revoke select, insert, truncate, references, trigger on public.student_registrations from anon;
+grant insert (name, guardian_name, date_of_birth, gender, phone, whatsapp_phone, email, locale, source_page)
+  on public.student_registrations to anon;
+revoke truncate, references, trigger on public.student_registrations from authenticated;
 grant select, insert, update, delete on public.student_registrations to authenticated;

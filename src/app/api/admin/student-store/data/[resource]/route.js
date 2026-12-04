@@ -29,7 +29,8 @@ export async function GET(_request, { params }) {
   const ctx = await adminContext(); if (ctx.error) return ctx.error;
   const { resource } = await params;
   const table = readResources[resource]; if (!table) return failure("Unknown resource", 404);
-  const { data, error } = await ctx.db.from(table).select("*").limit(resource === "orders" ? 200 : 500);
+  const columns = resource === "registrations" ? "id,name,email,status,course_name" : "*";
+  const { data, error } = await ctx.db.from(table).select(columns).limit(resource === "orders" ? 200 : 500);
   return error ? failure(error.message, 500) : json({ rows: data });
 }
 export async function POST(request, { params }) {

@@ -4,7 +4,7 @@ import { PAGE_CONTAINER } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import StudentRegistrationForm from "@/components/StudentRegistrationForm";
 
-export default function RegisterPageClient({ site, courses, defaultCourseSlug = "" }) {
+export default function RegisterPageClient() {
   return (
     <section
       className={cn(
@@ -19,12 +19,7 @@ export default function RegisterPageClient({ site, courses, defaultCourseSlug = 
         "z-20"
       )}
     >
-      <StudentRegistrationForm
-        number={site.whatsapp}
-        courses={courses}
-        defaultCourseSlug={defaultCourseSlug}
-        site={site}
-      />
+      <StudentRegistrationForm />
     </section>
   );
 }
