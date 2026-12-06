@@ -1,0 +1,29 @@
+name: Verify Boutique 2027 live page
+
+on:
+  push:
+    branches:
+      - codex/boutique-2027-landing
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wait for Cloudflare deployment and verify English and Hindi pages
+        shell: bash
+        run: |
+          for attempt in $(seq 1 30); do
+            code=$(curl -L -sS -o /tmp/boutique-en.html -w '%{http_code}' https://shreyacreation.com/courses/boutique-master-commando-2027 || true)
+            if [ "$code" = "200" ] && grep -q 'Boutique Master Commando Course in Patna' /tmp/boutique-en.html && grep -q 'CourseInstance' /tmp/boutique-en.html && grep -q 'Sisodiya Place' /tmp/boutique-en.html; then
+              hi_code=$(curl -L -sS -o /tmp/boutique-hi.html -w '%{http_code}' https://shreyacreation.com/hi/courses/boutique-master-commando-2027 || true)
+              if [ "$hi_code" = "200" ] && grep -q 'बुटीक मास्टर कमांडो कोर्स' /tmp/boutique-hi.html; then
+                echo "Both landing pages are live with course schema and venue."
+                exit 0
+              fi
+            fi
+            echo "Attempt $attempt: English HTTP $code; waiting for deployment"
+            sleep 15
+          done
+          echo "Landing page not verified within the deployment window"
+          exit 1
