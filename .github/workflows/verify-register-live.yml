@@ -1,0 +1,31 @@
+name: Verify seven-field registration live
+on:
+  push:
+    branches:
+      - codex/register-cache-audit
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify current production pages from a browser client
+        shell: bash
+        run: |
+          for attempt in $(seq 1 35); do
+            form_code=$(curl -L -sS -o /tmp/register.html -w '%{http_code}' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' https://shreyacreation.com/register || true)
+            hi_code=$(curl -L -sS -o /tmp/hi-register.html -w '%{http_code}' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' https://shreyacreation.com/hi/register || true)
+            course_code=$(curl -L -sS -o /tmp/course.html -w '%{http_code}' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' https://shreyacreation.com/courses/boutique-master-commando-2027 || true)
+            if [ "$form_code" = 200 ] && [ "$hi_code" = 200 ] && [ "$course_code" = 200 ] &&
+              grep -q 'data-form-version="student-seven-fields-2027"' /tmp/register.html &&
+              grep -q 'data-form-version="student-seven-fields-2027"' /tmp/hi-register.html &&
+              ! grep -q 'id="reg-course"' /tmp/register.html &&
+              ! grep -q 'id="reg-address"' /tmp/register.html &&
+              grep -q 'CourseInstance' /tmp/course.html; then
+              echo "Production passed: seven-field English/Hindi forms and 2027 course page."
+              exit 0
+            fi
+            echo "Attempt $attempt: register=$form_code hi=$hi_code course=$course_code; waiting"
+            sleep 15
+          done
+          echo "Production still serves stale forms or missing course page"
+          exit 1
