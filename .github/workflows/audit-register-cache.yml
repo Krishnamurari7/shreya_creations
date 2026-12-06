@@ -1,4 +1,4 @@
-name: Audit live register form cache
+name: Audit live register routing
 on:
   push:
     branches:
@@ -7,17 +7,21 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect public register responses
+      - name: Compare live routes and user agents
         shell: bash
         run: |
-          for path in register hi/register; do
-            echo "PATH: /$path"
-            curl -L -sS -D /tmp/register-headers -o /tmp/register-body -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' "https://shreyacreation.com/$path"
-            grep -Ei '^(HTTP/|cache-control:|cf-cache-status:|age:|etag:|last-modified:|vary:)' /tmp/register-headers || true
-            python3 - <<'PY'
-          import re
-          html = open('/tmp/register-body', encoding='utf-8').read()
+          for target in register 'register?probe=20261206' hi/register courses/boutique-master-commando-2027; do
+            for agent in browser bot; do
+              echo "TARGET: $target AGENT: $agent"
+              if [ "$agent" = browser ]; then ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'; else ua='Googlebot'; fi
+              curl -L -sS -D /tmp/page-headers -o /tmp/page-body -A "$ua" "https://shreyacreation.com/$target"
+              grep -Ei '^(HTTP/|server:|cache-control:|cf-cache-status:|cf-ray:|age:|etag:|x-matched-path:|x-nextjs-cache:)' /tmp/page-headers || true
+              python3 - <<'PY'
+          import re, hashlib
+          html = open('/tmp/page-body', encoding='utf-8').read()
+          print('sha256:', hashlib.sha256(html.encode()).hexdigest()[:16])
           print('form_ids:', sorted(set(re.findall(r'id="(reg-[^"]+)"', html))))
-          print('old_markers:', [word for word in ('Course Interested', 'Address', 'Fees', 'Notes', 'Education') if word in html])
+          print('new_page:', '23 January 2027 Batch' in html, 'CourseInstance' in html)
           PY
+            done
           done
