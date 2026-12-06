@@ -1,6 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 
+// The connected Cloudflare project still runs legacy preview-branch builds with
+// "wrangler deploy". Never let a non-main push replace the production Worker.
+if (process.env.WORKERS_CI === "1" && process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== "main") {
+  console.error("Refusing production Worker deployment from branch: " + process.env.WORKERS_CI_BRANCH);
+  process.exit(1);
+}
+
 function currentCommit() {
   if (process.env.WORKERS_CI_COMMIT_SHA) return process.env.WORKERS_CI_COMMIT_SHA.trim();
   try {
