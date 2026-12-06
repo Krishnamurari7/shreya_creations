@@ -1,0 +1,23 @@
+name: Audit live register form cache
+on:
+  push:
+    branches:
+      - codex/register-cache-audit
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect public register responses
+        shell: bash
+        run: |
+          for path in register hi/register; do
+            echo "PATH: /$path"
+            curl -L -sS -D /tmp/register-headers -o /tmp/register-body -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' "https://shreyacreation.com/$path"
+            grep -Ei '^(HTTP/|cache-control:|cf-cache-status:|age:|etag:|last-modified:|vary:)' /tmp/register-headers || true
+            python3 - <<'PY'
+          import re
+          html = open('/tmp/register-body', encoding='utf-8').read()
+          print('form_ids:', sorted(set(re.findall(r'id="(reg-[^"]+)"', html))))
+          print('old_markers:', [word for word in ('Course Interested', 'Address', 'Fees', 'Notes', 'Education') if word in html])
+          PY
+          done
