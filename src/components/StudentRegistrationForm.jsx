@@ -107,7 +107,7 @@ export default function StudentRegistrationForm({ headingLevel = "h1" }) {
 
   const Heading = headingLevel === "h2" ? "h2" : "h1";
 
-  return <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-orange/15 bg-white shadow-[0_18px_60px_rgba(89,45,17,0.1)] dark:border-orange/25 dark:bg-[#241c1a]">
+  return <div data-form-version="student-seven-fields-2027" className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-orange/15 bg-white shadow-[0_18px_60px_rgba(89,45,17,0.1)] dark:border-orange/25 dark:bg-[#241c1a]">
     <div className="border-b border-orange/10 bg-[#fff9f1] px-5 py-5 dark:bg-[#30221d] sm:px-8">
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange">Shreya Creation</p>
       <Heading className="mt-1 text-2xl font-bold text-ink sm:text-3xl">{copy.title}</Heading>
