@@ -11,6 +11,7 @@ const STATIC_PATHS = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },
   { path: "/courses", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/courses/boutique-master-commando-2027", changeFrequency: "weekly", priority: 0.9 },
   // This seed-backed course is public even when it is absent from the CMS list.
   { path: "/courses/kids-wear-course", changeFrequency: "weekly", priority: 0.8 },
   { path: "/register", changeFrequency: "monthly", priority: 0.8 },

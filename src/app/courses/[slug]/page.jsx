@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getCourseBySlug, getFaqs, getSiteSettings } from "@/lib/data";
 import CourseDetailClient from "@/components/CourseDetailClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getRequestLocale } from "@/lib/locale";
+import { getRequestLocale, localizedPath } from "@/lib/locale";
 import {
   buildMetadata,
   breadcrumbJsonLd,
@@ -82,6 +83,13 @@ export default async function CourseDetail({ params }) {
         )}
       />
       <JsonLdScript data={faqJsonLd(faqSlice, locale)} />
+      {course.slug === "boutique-master-commando-training" && (
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+          <Link href={localizedPath("/courses/boutique-master-commando-2027", locale)} className="block rounded-2xl border border-orange/25 bg-[#fff3e9] px-5 py-4 font-semibold text-[#49382d] shadow-sm transition hover:border-orange dark:bg-[#30231e] dark:text-[#f3e1d3]">
+            {locale === "hi" ? "23 जनवरी 2027 बैच, मुफ्त उपहार और एडमिशन विवरण देखें →" : "Explore the 23 January 2027 batch, free gifts and admission details →"}
+          </Link>
+        </div>
+      )}
       <CourseDetailClient course={course} site={site} faqs={faqSlice} />
       <PageCTA whatsapp={site.whatsapp} overrides={site.pages?.ctaBoxes?.entries} />
     </>

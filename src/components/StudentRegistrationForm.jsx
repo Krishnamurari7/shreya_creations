@@ -15,7 +15,7 @@ function Field({ id, label, required = false, children, className = "" }) {
   </div>;
 }
 
-export default function StudentRegistrationForm() {
+export default function StudentRegistrationForm({ headingLevel = "h1" }) {
   const { lang } = useLanguage();
   const hi = lang === "hi";
   const [name, setName] = useState("");
@@ -105,10 +105,12 @@ export default function StudentRegistrationForm() {
     }
   };
 
+  const Heading = headingLevel === "h2" ? "h2" : "h1";
+
   return <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-orange/15 bg-white shadow-[0_18px_60px_rgba(89,45,17,0.1)] dark:border-orange/25 dark:bg-[#241c1a]">
     <div className="border-b border-orange/10 bg-[#fff9f1] px-5 py-5 dark:bg-[#30221d] sm:px-8">
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange">Shreya Creation</p>
-      <h1 className="mt-1 text-2xl font-bold text-ink sm:text-3xl">{copy.title}</h1>
+      <Heading className="mt-1 text-2xl font-bold text-ink sm:text-3xl">{copy.title}</Heading>
     </div>
 
     {submitted ? <div className="px-5 py-10 text-center sm:px-8" role="status">
