@@ -744,8 +744,8 @@ export default function HeroSection({ home = {}, lang = "en", phone: _phone = ""
 
   const demoThumb = resolveMediaSrc(home.heroDemoThumb || MEDIA.slider1Poster);
   const bookThumb = resolveMediaSrc(home.heroBookThumb || MEDIA.slider2Poster);
-  const heroLocalVideo = home.heroLocalVideo || "/video-1.mp4";
-  const heroBookLocalVideo = home.heroBookLocalVideo || "/video-2.mp4";
+  const heroLocalVideo = resolveMediaSrc(home.heroLocalVideo || "/video-1.mp4");
+  const heroBookLocalVideo = resolveMediaSrc(home.heroBookLocalVideo || "/video-2.mp4");
 
   const demoMsg = demoClassMessage(lang);
   const premiumCourseMsg = premiumStitchingCourseMessage(lang);
