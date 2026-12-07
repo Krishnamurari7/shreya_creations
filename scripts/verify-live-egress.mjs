@@ -96,7 +96,7 @@ for (let index = 0; index < sitemapUrls.length; index += 3) {
         await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
       }
       if (!response.ok) {
-        const details = (await response.text()).replace(/\\s+/g, " ").slice(0, 300);
+        const details = (await response.text()).replace(/\s+/g, " ").slice(0, 300);
         throw new Error("HTTP " + response.status + " server=" + response.headers.get("server") + " ray=" + response.headers.get("cf-ray") + " body=" + details);
       }
       await response.arrayBuffer();
