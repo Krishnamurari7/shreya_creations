@@ -1,0 +1,35 @@
+name: Verify optimized site after deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - src/lib/static-media-map.json
+      - scripts/verify-live-egress.mjs
+      - src/components/HomeBridalHero.jsx
+      - src/components/HeroSection.jsx
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Wait for production media and smoke test public pages
+        run: node scripts/verify-live-egress.mjs
+      - name: Save verification result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-egress-verification
+          path: reports/live-egress-verification.json
+          if-no-files-found: ignore
