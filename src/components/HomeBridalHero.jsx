@@ -44,9 +44,9 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
   const videoRef = useRef(null);
 
   const slide = slides[activeIndex] || slides[0] || null;
-  const videoUrl = slide?.videoUrl || slide?.video_url || "";
-  const tabletVideo = slide?.videoTablet || slide?.video_tablet || "";
-  const mobileVideo = slide?.videoMobile || slide?.video_mobile || "";
+  const videoUrl = resolveMediaSrc(slide?.videoUrl || slide?.video_url || "");
+  const tabletVideo = resolveMediaSrc(slide?.videoTablet || slide?.video_tablet || "");
+  const mobileVideo = resolveMediaSrc(slide?.videoMobile || slide?.video_mobile || "");
 
   const goTo = (index) => {
     setProgress(0);
