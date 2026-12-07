@@ -1,4 +1,4 @@
-name: Verify live pages after transient responses
+name: Verify live pages with browser-like requests
 
 on:
   push:
