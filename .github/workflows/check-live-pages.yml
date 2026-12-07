@@ -1,0 +1,32 @@
+name: Check two live pages sequentially
+
+on:
+  push:
+    branches:
+      - codex/egress-optimization-dec2026
+    paths:
+      - .github/workflows/check-live-pages.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check pages without parallel load
+        shell: bash
+        run: |
+          set -euo pipefail
+          for url in \
+            https://shreyacreation.com/blog/best-boutique-in-patna-bihar \
+            https://shreyacreation.com/hi/blog/bridal-blouse-measurement-guide-perfect-fit; do
+            ok=0
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -L -sS --max-time 30 -o /dev/null -w '%{http_code}' "$url")
+              echo "$url attempt $attempt: HTTP $code"
+              if [ "$code" = 200 ]; then ok=1; break; fi
+              sleep 3
+            done
+            if [ "$ok" != 1 ]; then exit 1; fi
+          done
