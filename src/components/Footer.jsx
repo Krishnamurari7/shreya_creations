@@ -476,7 +476,7 @@ export default function Footer({ site }) {
               <ul className="sf-links">
                 {navLinks.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="sf-link">
+                    <Link prefetch={false} href={l.href} className="sf-link">
                       <span className="sf-link__arrow" aria-hidden>
                         ›
                       </span>
@@ -489,7 +489,7 @@ export default function Footer({ site }) {
               <ul className="sf-links">
                 {moreLinks.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="sf-link">
+                    <Link prefetch={false} href={l.href} className="sf-link">
                       <span className="sf-link__arrow" aria-hidden>›</span>
                       <span>{l.label}</span>
                     </Link>
@@ -506,7 +506,7 @@ export default function Footer({ site }) {
               <ul className="sf-courses">
                 {COURSE_LINKS.map((c) => (
                   <li key={c.href}>
-                    <Link href={localizedPath(c.href, lang)} className="sf-course">
+                    <Link prefetch={false} href={localizedPath(c.href, lang)} className="sf-course">
                       <span className="sf-course__icon">
                         <Icon name={c.icon} className="h-[15px] w-[15px]" />
                       </span>
@@ -733,7 +733,7 @@ export default function Footer({ site }) {
 
             <div className="sf-bottom__links">
               {policyLinks.map((p) => (
-                <Link key={p.href} href={p.href}>
+                <Link prefetch={false} key={p.href} href={p.href}>
                   {p.label}
                 </Link>
               ))}
