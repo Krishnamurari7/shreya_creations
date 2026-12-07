@@ -22,7 +22,7 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
       - name: Install media tools
         run: |
@@ -44,4 +44,6 @@ jobs:
             exit 0
           fi
           git commit -m "Add verified versioned media replacements"
+          git fetch origin codex/egress-optimization-dec2026
+          git rebase origin/codex/egress-optimization-dec2026
           git push origin HEAD:codex/egress-optimization-dec2026
