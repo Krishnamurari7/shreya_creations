@@ -111,14 +111,15 @@ async function addImage(item, { poster = false } = {}) {
   });
 }
 
-async function addVideo(item) {
-  const key = remoteUrl(item.path);
+async function addVideo(item, remote = true) {
+  const key = remote ? remoteUrl(item.path) : "/" + item.path;
   const previous = await existing(key);
   if (previous) {
     results.push({ kind: "video", source: item.path, beforeBytes: item.bytes, afterBytes: previous.bytes, output: previous.path, reused: true });
     return;
   }
-  const bytes = await download(item);
+  const bytes = remote ? await download(item) : await readFile(path.join(ROOT, "public", item.path));
+  if (bytes.length !== item.bytes) throw new Error("Video source size changed: " + item.path);
   const name = sha(bytes).slice(0, 12) + "-" + safeName(item.path) + ".mp4";
   const input = path.join(temporary, "source.mp4");
   const output = path.join(OUT, name);
@@ -183,6 +184,7 @@ async function addPdf(item, remote) {
 for (const item of source.images) await addImage(item);
 await addImage(source.poster, { poster: true });
 await addVideo(source.video);
+for (const item of source.localVideos || []) await addVideo(item, false);
 for (const item of source.remotePdfs) await addPdf(item, true);
 for (const item of source.localPdfs) await addPdf(item, false);
 
