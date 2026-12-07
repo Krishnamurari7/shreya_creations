@@ -1,6 +1,7 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { mergePageDefaults, normalizePillars } from "@/lib/cms";
 import { buildSITE, buildTrustFromSite } from "@/lib/site-config";
 import * as seed from "@/lib/seed";
@@ -176,8 +177,10 @@ const getSiteSettingsCached = unstable_cache(
   { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
 );
 
+const getSiteSettingsForRequest = cache(() => getSiteSettingsCached());
+
 export async function getSiteSettings() {
-  return getSiteSettingsCached();
+  return getSiteSettingsForRequest();
 }
 
 async function getSiteSettingsUncached() {
@@ -268,9 +271,11 @@ const getPublishedCoursesCached = unstable_cache(
   { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
 );
 
+const getPublishedCoursesForRequest = cache(() => getPublishedCoursesCached());
+
 export async function getCourses({ includeUnpublished = false } = {}) {
   if (includeUnpublished) return fetchCourses(includeUnpublished);
-  return getPublishedCoursesCached();
+  return getPublishedCoursesForRequest();
 }
 
 async function fetchCourses(includeUnpublished = false) {
@@ -278,7 +283,8 @@ async function fetchCourses(includeUnpublished = false) {
   if (!isSupabaseConfigured()) return seedList;
   const supabase = createPublicClient();
   if (!supabase) return seedList;
-  let q = supabase.from("courses").select("*").order("created_at", { ascending: false });
+  const publicCourseColumns = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon,updated_at";
+  let q = supabase.from("courses").select(includeUnpublished ? "*" : publicCourseColumns).order("created_at", { ascending: false });
   if (!includeUnpublished) q = q.eq("published", true);
   const { data, error } = await q;
   // Throw on failure so unstable_cache does not store seed placeholders as "fresh" catalog data.
@@ -398,7 +404,7 @@ export async function getPolicyPage(slug) {
   if (!isSupabaseConfigured()) return seed.POLICIES[slug] || null;
   try {
     const supabase = createPublicClient();
-    const { data } = await supabase.from("policy_pages").select("*").eq("slug", slug).single();
+    const { data } = await supabase.from("policy_pages").select("slug,title,title_hi,body,body_hi").eq("slug", slug).single();
     if (!data) return seed.POLICIES[slug] || null;
     return {
       slug: data.slug,
@@ -418,7 +424,7 @@ export async function getLookbookPosts() {
     const supabase = createPublicClient();
     const { data } = await supabase
       .from("lookbook_posts")
-      .select("*")
+      .select("id,created_at,title,slug,excerpt,image,published,title_hi,excerpt_hi,image_alt,focus_keyword,meta_title,meta_description,og_image")
       .eq("published", true)
       .order("created_at", { ascending: false });
     if (data?.length) return data;

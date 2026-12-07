@@ -39,19 +39,21 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
   const ctas = configuredCtas.filter((cta) => cta?.label && cta?.href);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(true);
+  const [mediaRequested, setMediaRequested] = useState(false);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
   const videoRef = useRef(null);
 
   const slide = slides[activeIndex] || slides[0] || null;
-  const videoUrl = slide?.videoUrl || slide?.video_url || "";
-  const tabletVideo = slide?.videoTablet || slide?.video_tablet || "";
-  const mobileVideo = slide?.videoMobile || slide?.video_mobile || "";
+  const videoUrl = resolveMediaSrc(slide?.videoUrl || slide?.video_url || "");
+  const tabletVideo = resolveMediaSrc(slide?.videoTablet || slide?.video_tablet || "");
+  const mobileVideo = resolveMediaSrc(slide?.videoMobile || slide?.video_mobile || "");
 
   const goTo = (index) => {
     setProgress(0);
     setMuted(true);
     setPaused(false);
+    setMediaRequested(true);
     const next = (index + slides.length) % slides.length;
     if (next === activeIndex && videoRef.current) videoRef.current.currentTime = 0;
     setActiveIndex(next);
@@ -62,8 +64,8 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
     if (!video) return;
     video.muted = muted;
     if (paused || reducedMotion) video.pause();
-    else video.play().catch(() => {});
-  }, [activeIndex, muted, paused, reducedMotion, videoUrl]);
+    else if (mediaRequested) video.play().catch(() => {});
+  }, [activeIndex, muted, paused, reducedMotion, videoUrl, mediaRequested]);
 
   const badge = pickPage(home, lang, "heroBridalBadge", "heroBridalBadgeHi") || (lang === "hi" ? defaults.hero_bridal_badge_hi : defaults.hero_bridal_badge);
   const title = pickPage(home, lang, "heroBridalTitle", "heroBridalTitleHi") || (lang === "hi" ? defaults.hero_bridal_title_hi : defaults.hero_bridal_title);
@@ -140,9 +142,9 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
                 }}
                 onEnded={() => slides.length > 1 && goTo(activeIndex + 1)}
               >
-                {mobileVideo && <source media="(max-width: 639px)" src={mobileVideo} />}
-                {tabletVideo && <source media="(max-width: 1023px)" src={tabletVideo} />}
-                <source src={videoUrl} />
+                {mediaRequested && mobileVideo && <source media="(max-width: 639px)" src={mobileVideo} />}
+                {mediaRequested && tabletVideo && <source media="(max-width: 1023px)" src={tabletVideo} />}
+                {mediaRequested && videoUrl && <source src={videoUrl} />}
               </video>
             </div>
             <div className={styles.shade} aria-hidden="true" />
@@ -153,7 +155,7 @@ export default function HomeBridalHero({ home = {}, site = {}, lang = "en" }) {
             <div className={styles.bottom}>
               {slideCaption && <p className={styles.caption}>{slideCaption}</p>}
               <div className={styles.controls}>
-                <button type="button" className={styles.playButton} onClick={() => setPaused((value) => !value)} aria-label={paused ? (lang === "hi" ? "स्लाइड चलाएं" : "Play carousel") : (lang === "hi" ? "स्लाइड रोकें" : "Pause carousel")}>
+                <button type="button" className={styles.playButton} onClick={() => { setMediaRequested(true); setPaused((value) => !value); }} aria-label={paused ? (lang === "hi" ? "स्लाइड चलाएं" : "Play carousel") : (lang === "hi" ? "स्लाइड रोकें" : "Pause carousel")}>
                   {paused ? "▶" : "Ⅱ"}
                 </button>
                 <div className={styles.progressList} aria-label={lang === "hi" ? "स्लाइड चुनें" : "Choose slide"}>

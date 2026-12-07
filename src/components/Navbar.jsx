@@ -438,7 +438,7 @@ export default function Navbar({ site }) {
 
       <div className="site-header-inner">
         <div className="nav-mobile-bar xl:hidden">
-          <Link href={localizedPath("/", lang)} onClick={closeMenu} className="nav-brand nav-mobile-brand">
+          <Link prefetch={false} href={localizedPath("/", lang)} onClick={closeMenu} className="nav-brand nav-mobile-brand">
             <BrandLogo brandName={brandName} />
           </Link>
 
@@ -453,7 +453,7 @@ export default function Navbar({ site }) {
             >
               <WhatsAppIcon className="nav-wa-circle__icon" />
             </a>
-            <Link
+            <Link prefetch={false}
               href={enquireHref}
               className="nav-enquire-btn nav-enquire-btn--mobile nav-enquire-btn--shine"
             >
@@ -473,7 +473,7 @@ export default function Navbar({ site }) {
         </div>
 
         <nav className="nav-desktop-bar nav-desktop-bar--luxury hidden xl:grid" aria-label="Main navigation">
-          <Link href={localizedPath("/", lang)} className="nav-brand nav-desktop-brand">
+          <Link prefetch={false} href={localizedPath("/", lang)} className="nav-brand nav-desktop-brand">
             <BrandLogo brandName={brandName} />
           </Link>
 
@@ -518,7 +518,7 @@ export default function Navbar({ site }) {
                               const active = isActiveLink(item.href);
                               return (
                                 <li key={item.href}>
-                                  <Link
+                                  <Link prefetch={false}
                                     href={localizedPath(item.href, lang)}
                                     role="menuitem"
                                     className={cn("nav-drop-item", active && "is-active")}
@@ -578,7 +578,7 @@ export default function Navbar({ site }) {
                           <ul className="nav-drop__grid">
                             {MORE_ROUTES.map((item) => (
                               <li key={item.href}>
-                                <Link
+                                <Link prefetch={false}
                                   href={localizedPath(item.href, lang)}
                                   role="menuitem"
                                   className={cn("nav-drop-item", isActiveLink(item.href) && "is-active")}
@@ -599,7 +599,7 @@ export default function Navbar({ site }) {
 
                 return (
                   <li key={r.href}>
-                    <Link
+                    <Link prefetch={false}
                       href={localizedPath(r.href, lang)}
                       className={isActiveLink(r.href) ? "is-active" : undefined}
                     >
@@ -614,7 +614,7 @@ export default function Navbar({ site }) {
 
           <div className="nav-desktop-end">
             <div className="nav-desktop-actions nav-desktop-actions--luxury">
-              <Link href={langToggleHref} className="nav-lang-btn nav-lang-btn--luxury" aria-label={langToggleLabel}>
+              <Link prefetch={false} href={langToggleHref} className="nav-lang-btn nav-lang-btn--luxury" aria-label={langToggleLabel}>
                 <GlobeIcon />
                 <span>{langToggleLabel}</span>
                 <ChevronDownIcon />
@@ -629,7 +629,7 @@ export default function Navbar({ site }) {
               >
                 <WhatsAppIcon className="nav-wa-circle__icon" />
               </a>
-              <Link href={enquireHref} className="nav-enquire-btn nav-enquire-btn--desktop nav-enquire-btn--shine">
+              <Link prefetch={false} href={enquireHref} className="nav-enquire-btn nav-enquire-btn--desktop nav-enquire-btn--shine">
                 <span className="nav-enquire-btn__text">{t.enquireNow}</span>
                 <span className="nav-enquire-btn__arrow" aria-hidden>→</span>
               </Link>
@@ -690,7 +690,7 @@ export default function Navbar({ site }) {
                   <ul className={cn("nav-mobile-drop__list", mobileBoutiqueOpen && "is-open")} hidden={!mobileBoutiqueOpen}>
                     {boutiqueItems.map((item) => (
                       <li key={item.href}>
-                        <Link
+                        <Link prefetch={false}
                           href={localizedPath(item.href, lang)}
                           onClick={closeMenu}
                           className={isActiveLink(item.href) ? "is-active" : undefined}
@@ -727,7 +727,7 @@ export default function Navbar({ site }) {
                   <ul id="mobile-more-links" className={cn("nav-mobile-drop__list", mobileMoreOpen && "is-open")} hidden={!mobileMoreOpen}>
                     {MORE_ROUTES.map((item) => (
                       <li key={item.href}>
-                        <Link
+                        <Link prefetch={false}
                           href={localizedPath(item.href, lang)}
                           onClick={closeMenu}
                           className={isActiveLink(item.href) ? "is-active" : undefined}
@@ -745,7 +745,7 @@ export default function Navbar({ site }) {
 
             return (
               <li key={r.href} style={{ "--nav-item-delay": `${i * 45}ms` }}>
-                <Link
+                <Link prefetch={false}
                   href={localizedPath(r.href, lang)}
                   onClick={closeMenu}
                   className={isActiveLink(r.href) ? "is-active" : undefined}
@@ -763,7 +763,7 @@ export default function Navbar({ site }) {
         </ul>
 
         <div className="nav-mobile-drawer-footer">
-          <Link
+          <Link prefetch={false}
             href={langToggleHref}
             className="nav-mobile-drawer-action"
             tabIndex={open ? 0 : -1}
@@ -784,7 +784,7 @@ export default function Navbar({ site }) {
             <WhatsAppIcon />
             {t.chatWhatsApp}
           </a>
-          <Link
+          <Link prefetch={false}
             href={enquireHref}
             onClick={closeMenu}
             className="nav-enquire-btn nav-enquire-btn--shine w-full"
