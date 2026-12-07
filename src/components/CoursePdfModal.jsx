@@ -1,6 +1,7 @@
 "use client";
 
 import { POPUP_PANEL } from "@/lib/ui";
+import { resolveMediaSrc } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
@@ -30,7 +31,7 @@ function encodePdfPath(url = "") {
 export function coursePdfUrl(pdfPath) {
   const path = pdfPath || DEFAULT_COURSE_PDF;
   const normalized = path.startsWith("http") || path.startsWith("/") ? path : `/${path}`;
-  return encodePdfPath(normalized);
+  return encodePdfPath(resolveMediaSrc(normalized));
 }
 
 function useMobilePdfViewer() {
