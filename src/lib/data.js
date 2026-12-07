@@ -283,7 +283,7 @@ async function fetchCourses(includeUnpublished = false) {
   if (!isSupabaseConfigured()) return seedList;
   const supabase = createPublicClient();
   if (!supabase) return seedList;
-  const publicCourseColumns = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon";
+  const publicCourseColumns = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon,updated_at";
   let q = supabase.from("courses").select(includeUnpublished ? "*" : publicCourseColumns).order("created_at", { ascending: false });
   if (!includeUnpublished) q = q.eq("published", true);
   const { data, error } = await q;
