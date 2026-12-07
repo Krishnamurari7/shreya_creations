@@ -2,7 +2,7 @@
  * Prepare public media on the existing website host without touching Supabase originals.
  * Run on a temporary branch; every replacement is validated before its URL is mapped.
  */
-import { readFile, writeFile, mkdir, mkdtemp, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, mkdtemp, stat, unlink } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -181,6 +181,7 @@ async function addPdf(item, remote) {
       map[key] = local;
       results.push({ kind: "pdf", source: item.path, beforeBytes: bytes.length, afterBytes: bytes.length, output: local, pages: Number(outputPages), preservedOriginal: true, sourceSha256: sha(bytes) });
     } else {
+      await unlink(output);
       results.push({ kind: "pdf", source: item.path, beforeBytes: bytes.length, afterBytes: bytes.length, skipped: "less than 5% saved" });
     }
     return;
