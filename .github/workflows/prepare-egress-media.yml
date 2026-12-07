@@ -5,9 +5,7 @@ on:
     branches:
       - codex/egress-optimization-dec2026
     paths:
-      - .github/workflows/prepare-egress-media.yml
-      - scripts/prepare-egress-media.mjs
-      - scripts/egress-media-sources.json
+      - scripts/egress-media-run.marker
 
 permissions:
   contents: write
