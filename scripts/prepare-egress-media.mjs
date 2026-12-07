@@ -173,7 +173,16 @@ async function addPdf(item, remote) {
   if (originalLinks !== outputLinks) throw new Error("PDF links changed: " + item.path);
   const outputBytes = (await stat(output)).size;
   if (outputBytes >= bytes.length * 0.95) {
-    results.push({ kind: "pdf", source: item.path, beforeBytes: bytes.length, afterBytes: bytes.length, skipped: "less than 5% saved" });
+    if (remote) {
+      // Already compressed: serve a byte-identical verified copy from the existing website host.
+      // This removes future Supabase egress without changing brochure content or deleting the original.
+      await writeFile(output, bytes);
+      const local = "/optimized-media/" + name;
+      map[key] = local;
+      results.push({ kind: "pdf", source: item.path, beforeBytes: bytes.length, afterBytes: bytes.length, output: local, pages: Number(outputPages), preservedOriginal: true, sourceSha256: sha(bytes) });
+    } else {
+      results.push({ kind: "pdf", source: item.path, beforeBytes: bytes.length, afterBytes: bytes.length, skipped: "less than 5% saved" });
+    }
     return;
   }
   const local = "/optimized-media/" + name;
