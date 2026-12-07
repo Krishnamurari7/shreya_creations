@@ -10,10 +10,10 @@ const report = JSON.parse(await readFile("reports/egress-media-generated.json", 
 const outputs = [...new Set(report.results.map((item) => item.output).filter(Boolean))];
 const failures = [];
 const checked = { pages: 0, images: 0, videos: 0, pdfs: 0, forms: 0 };
-const headers = { "User-Agent": "Mozilla/5.0 (compatible; ShreyaCreationEgressVerification/1.0)" };
+const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36" };
 
 async function request(url, options = {}) {
-  return fetch(url, { headers: { ...headers, ...(options.headers || {}) }, signal: AbortSignal.timeout(30000), ...options });
+  return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) }, signal: AbortSignal.timeout(30000) });
 }
 
 const marker = report.results.find((item) => item.kind === "video" && item.output)?.output ||
@@ -95,7 +95,10 @@ for (let index = 0; index < sitemapUrls.length; index += 3) {
         if (response.status < 500) break;
         await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
       }
-      if (!response.ok) throw new Error("HTTP " + response.status);
+      if (!response.ok) {
+        const details = (await response.text()).replace(/\\s+/g, " ").slice(0, 300);
+        throw new Error("HTTP " + response.status + " server=" + response.headers.get("server") + " ray=" + response.headers.get("cf-ray") + " body=" + details);
+      }
       await response.arrayBuffer();
       checked.pages++;
     } catch (error) { failures.push({ url, error: String(error) }); }
