@@ -19,6 +19,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: node scripts/probe-live-pages.mjs
       - run: node --check scripts/migrate-public-media-to-r2.mjs
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
