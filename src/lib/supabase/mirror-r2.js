@@ -1,5 +1,5 @@
 // Switch on only after the checksum-verified R2 migration and binding are live.
-const R2_MEDIA_ENABLED = false;
+import { R2_MEDIA_ENABLED } from "@/lib/r2-media-config";
 
 /** Keep the existing Supabase upload as source of truth while mirroring public media. */
 export async function mirrorPublicMedia(paths) {

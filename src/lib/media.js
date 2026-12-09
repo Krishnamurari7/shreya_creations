@@ -2,7 +2,7 @@
 import staticMediaMap from "@/lib/static-media-map.json";
 const SB_MEDIA = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media";
 // Enable only after the R2 test and complete checksum-verified copy have passed.
-const R2_MEDIA_ENABLED = false;
+import { R2_MEDIA_ENABLED } from "@/lib/r2-media-config";
 
 function r2MediaSrc(src) {
   if (!R2_MEDIA_ENABLED || !src.startsWith(`${SB_MEDIA}/`)) return src;
