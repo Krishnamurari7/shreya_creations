@@ -1,6 +1,18 @@
 /** Supabase public media — site-defaults uploads + known studio assets. */
 import staticMediaMap from "@/lib/static-media-map.json";
 const SB_MEDIA = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media";
+// Enable only after the R2 test and complete checksum-verified copy have passed.
+const R2_MEDIA_ENABLED = false;
+
+function r2MediaSrc(src) {
+  if (!R2_MEDIA_ENABLED || !src.startsWith(`${SB_MEDIA}/`)) return src;
+  try {
+    const path = src.slice(SB_MEDIA.length + 1).split("/").map((segment) => encodeURIComponent(decodeURIComponent(segment))).join("/");
+    return `/r2-media/${path}`;
+  } catch {
+    return src;
+  }
+}
 const SB_DEFAULTS = `${SB_MEDIA}/site-defaults`;
 
 // Keep the current large CMS homepage images as editable settings while serving
@@ -89,11 +101,11 @@ export function resolveMediaSrc(src) {
   if (!src || typeof src !== "string") return src;
   if (OPTIMIZED_HOMEPAGE_IMAGES[src]) return OPTIMIZED_HOMEPAGE_IMAGES[src];
   if (staticMediaMap[src]) return staticMediaMap[src];
-  if (src.includes("supabase.co/storage")) return src;
-  if (LOCAL_TO_SUPABASE[src]) return LOCAL_TO_SUPABASE[src];
+  if (src.includes("supabase.co/storage")) return r2MediaSrc(src);
+  if (LOCAL_TO_SUPABASE[src]) return r2MediaSrc(LOCAL_TO_SUPABASE[src]);
   if (src.startsWith("/") && !src.startsWith("//") && LEGACY_PNG_EXT.test(src)) {
     const webp = src.replace(LEGACY_PNG_EXT, ".webp");
-    return LOCAL_TO_SUPABASE[webp] || LOCAL_TO_SUPABASE[src] || webp;
+    return r2MediaSrc(LOCAL_TO_SUPABASE[webp] || LOCAL_TO_SUPABASE[src] || webp);
   }
   return src;
 }

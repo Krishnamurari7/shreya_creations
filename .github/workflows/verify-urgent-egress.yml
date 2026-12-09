@@ -2,7 +2,7 @@ name: Verify urgent public egress changes
 
 on:
   push:
-    branches: [codex/urgent-egress-dec9]
+    branches: [codex/urgent-egress-dec9, codex/r2-cutover-dec9]
   workflow_dispatch:
 
 permissions:
