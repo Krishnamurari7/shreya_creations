@@ -86,11 +86,14 @@ try {
   if (sitemapUrls.length < 50) throw new Error("Sitemap unexpectedly small: " + sitemapUrls.length);
 } catch (error) { failures.push({ url: "/sitemap.xml", error: String(error) }); }
 
-for (let index = 0; index < sitemapUrls.length; index += 6) {
-  await Promise.all(sitemapUrls.slice(index, index + 6).map(async (url) => {
+for (let index = 0; index < sitemapUrls.length; index += 2) {
+  await Promise.all(sitemapUrls.slice(index, index + 2).map(async (url) => {
     try {
       let response = await request(url);
-      if (response.status >= 500) response = await request(url);
+      if (response.status >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        response = await request(url);
+      }
       if (!response.ok) throw new Error("HTTP " + response.status);
       await response.arrayBuffer();
       checked.pages++;

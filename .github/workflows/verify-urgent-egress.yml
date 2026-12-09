@@ -23,3 +23,4 @@ jobs:
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
       - run: npm run build
+      - run: npm run build:opennext
