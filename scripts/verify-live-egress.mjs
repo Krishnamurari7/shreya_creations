@@ -16,6 +16,21 @@ async function request(url, options = {}) {
   return fetch(url, { headers: { ...headers, ...(options.headers || {}) }, signal: AbortSignal.timeout(30000), ...options });
 }
 
+// This static marker appears only after the Worker with observability and the
+// lighter public renderer has been deployed. Keep the smoke test off older builds.
+let currentBuildLive = false;
+for (let attempt = 0; attempt < 45; attempt++) {
+  try {
+    const response = await request(SITE + "/egress-smoke-v2.txt?probe=" + attempt);
+    if (response.ok && (await response.text()).trim() === "observability-and-public-render-2026-12-09") {
+      currentBuildLive = true;
+      break;
+    }
+  } catch {}
+  await new Promise((resolve) => setTimeout(resolve, 20000));
+}
+if (!currentBuildLive) throw new Error("Updated Worker did not reach production within 15 minutes");
+
 const marker = report.results.find((item) => item.kind === "video" && item.output)?.output ||
   report.results.find((item) => item.kind === "image" && item.output)?.output;
 if (!marker) throw new Error("No versioned media marker in generated report");
