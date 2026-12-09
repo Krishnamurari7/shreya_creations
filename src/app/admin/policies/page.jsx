@@ -45,6 +45,9 @@ export default function PoliciesAdmin() {
         : "Saved."
     );
     if (!error) {
+      const { revalidateSiteContent } = await import("@/lib/admin/revalidate");
+      const refreshed = await revalidateSiteContent([`/policies/${editing.slug}`, `/hi/policies/${editing.slug}`]);
+      if (!refreshed) setMsg("Saved, but the public cache could not refresh. Please retry the save if the change is delayed.");
       setEditing(null);
       load();
     }

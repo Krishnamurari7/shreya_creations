@@ -1,11 +1,11 @@
-import { getSiteSettings, getCourses, getProducts, getLookbookPosts } from "@/lib/data";
+import { getSiteChromeSettings, getCourses, getProducts, getLookbookPosts } from "@/lib/data";
 import { buildLlmsTxt, LLMS_TXT_HEADERS } from "@/lib/llms";
 
 export const revalidate = 3600;
 
 export async function GET() {
   const [site, courses, products, posts] = await Promise.all([
-    getSiteSettings(),
+    getSiteChromeSettings(),
     getCourses(),
     getProducts(),
     getLookbookPosts(),

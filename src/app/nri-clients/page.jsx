@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import NriClientsClient from "@/components/NriClientsClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
 import { breadcrumbJsonLd, breadcrumbLabel, faqJsonLd } from "@/lib/seo";
@@ -11,7 +11,7 @@ import { NRI_FAQS } from "@/lib/nri-content";
 import { nriClientMessage } from "@/lib/whatsapp";
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("nri");
   return buildNriPageMetadata(site.pages?.nri || {}, "en");
 }
 
@@ -30,7 +30,7 @@ function pageFaqs(nri) {
 
 export default async function NriClientsPage() {
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("nri");
   const nri = site.pages?.nri || {};
   const cta = pageCtaProps(nri);
   const faqs = pageFaqs(nri);

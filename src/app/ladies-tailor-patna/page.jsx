@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import SeoLandingClient from "@/components/SeoLandingClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { getRequestLocale } from "@/lib/locale";
@@ -13,7 +13,7 @@ const { meta, path } = LADIES_TAILOR_PATNA;
 const CMS_DEFAULTS = PAGE_DEFAULTS.ladiesTailor;
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("ladiesTailor");
   const page = site.pages?.ladiesTailor || {};
   return buildMetadata({
     title: page.metaTitle || page.meta_title || CMS_DEFAULTS.meta_title || meta.title,
@@ -27,7 +27,7 @@ export async function generateMetadata() {
 
 export default async function LadiesTailorPatnaPage() {
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("ladiesTailor");
   const cmsPage = site.pages?.ladiesTailor || {};
   const cta = pageCtaProps(cmsPage);
 

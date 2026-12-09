@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getProductBySlug, getSiteSettings } from "@/lib/data";
+import { getProductBySlug, getSiteChromeSettings } from "@/lib/data";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }) {
 export default async function ProductDetail({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const [product, site] = await Promise.all([getProductBySlug(slug), getSiteSettings()]);
+  const [product, site] = await Promise.all([getProductBySlug(slug), getSiteChromeSettings()]);
   if (!product) return notFound();
 
   const images = product.images?.length ? product.images : product.image ? [product.image] : [];

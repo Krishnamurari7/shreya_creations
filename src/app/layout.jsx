@@ -13,7 +13,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ThemeScript from "@/components/ThemeScript";
 import Analytics from "@/components/Analytics";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteChromeSettings } from "@/lib/data";
 import { chromeSiteProps } from "@/lib/site-config";
 import { getSiteUrl } from "@/lib/siteUrl";
 import JsonLd from "@/components/JsonLd";
@@ -106,7 +106,7 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const site = await getSiteSettings();
+  const site = await getSiteChromeSettings();
   const chrome = chromeSiteProps(site);
 
   return (

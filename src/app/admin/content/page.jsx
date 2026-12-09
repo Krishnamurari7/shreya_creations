@@ -134,7 +134,15 @@ export default function ContentAdmin() {
         updated_at: new Date().toISOString(),
       };
       const { error } = await supabase.from("settings").upsert(payload);
-      setMsg(error ? error.message : "Saved! Announcement bar, About page, and homepage process updated.");
+      if (error) {
+        setMsg(error.message);
+      } else {
+        const { revalidateSiteContent } = await import("@/lib/admin/revalidate");
+        const refreshed = await revalidateSiteContent(["/about", "/hi/about"]);
+        setMsg(refreshed
+          ? "Saved! Announcement bar, About page, and homepage process updated."
+          : "Saved, but the public cache could not refresh. Please retry the save if the change is delayed.");
+      }
     } catch (e) {
       setMsg(e.message || "Invalid JSON in process steps.");
     }

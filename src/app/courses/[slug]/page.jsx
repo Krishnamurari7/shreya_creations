@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getCourseBySlug, getFaqs, getSiteSettings } from "@/lib/data";
+import { getCourseBySlug, getFaqs, getSiteChromeSettings } from "@/lib/data";
 import CourseDetailClient from "@/components/CourseDetailClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
@@ -48,7 +48,7 @@ export default async function CourseDetail({ params }) {
   const locale = await getRequestLocale();
   const [courseRow, site, faqs] = await Promise.all([
     getCourseBySlug(slug),
-    getSiteSettings(),
+    getSiteChromeSettings(),
     getFaqs(),
   ]);
   const course = withLandingSeo(courseRow);

@@ -4,7 +4,7 @@ import ContactPageSections from "@/components/ContactPageSections";
 import PageCTA from "@/components/PageCTA";
 import PageSeoIntro from "@/components/PageSeoIntro";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { waLink, contactMessage } from "@/lib/whatsapp";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
@@ -13,7 +13,7 @@ import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel, DEFAULT_OG_IMAGE } fr
 export const revalidate = 3600;
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("contact");
   const hours = site.studioHours || "Mon–Sat, 11 AM–8 PM";
   const closed = site.closedDays ? `, closed ${site.closedDays}` : "";
   return buildMetadata({
@@ -30,7 +30,7 @@ const DEFAULT_SUBTITLE =
 
 export default async function ContactPage() {
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("contact");
   const contact = site.pages?.contact || {};
   const wa = waLink(site.whatsapp, contact.ctaWaMessage || contactMessage());
 

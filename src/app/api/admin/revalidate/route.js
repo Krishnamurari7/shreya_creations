@@ -28,5 +28,5 @@ export async function POST(request) {
     if (typeof tag === "string") revalidateTag(tag);
   }
 
-  return NextResponse.json({ ok: true, paths, tags });
+  return NextResponse.json({ ok: true, paths, tags }, { headers: { "Cache-Control": "private, no-store" } });
 }

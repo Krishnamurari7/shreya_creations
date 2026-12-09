@@ -4,7 +4,7 @@ import PageShell from "@/components/PageShell";
 import CardImage from "@/components/CardImage";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getPortfolioBySlug, getSiteSettings } from "@/lib/data";
+import { getPortfolioBySlug, getSiteChromeSettings } from "@/lib/data";
 import { getRequestLocale } from "@/lib/locale";
 import { PAGE_CONTAINER, PAGE_HERO_TITLE, SECTION_LEAD } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }) {
 export default async function PortfolioDetailPage({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const [item, site] = await Promise.all([getPortfolioBySlug(slug), getSiteSettings()]);
+  const [item, site] = await Promise.all([getPortfolioBySlug(slug), getSiteChromeSettings()]);
   if (!item) return notFound();
 
   const alt = itemImageAlt(item);

@@ -3,7 +3,7 @@ import LocalizedPageHeader from "@/components/LocalizedPageHeader";
 import FaqList from "@/components/FaqList";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getFaqs, getSiteSettings } from "@/lib/data";
+import { getFaqs, getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel, faqJsonLd, DEFAULT_OG_IMAGE } from "@/lib/seo";
@@ -21,7 +21,7 @@ export const metadata = buildMetadata({
 
 export default async function FaqPage() {
   const locale = await getRequestLocale();
-  const [faqs, site] = await Promise.all([getFaqs(), getSiteSettings()]);
+  const [faqs, site] = await Promise.all([getFaqs(), getSiteSettingsForPages("faq")]);
   const faqPage = site.pages?.faq || {};
 
   return (

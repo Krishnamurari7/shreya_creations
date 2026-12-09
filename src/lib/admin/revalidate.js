@@ -31,12 +31,15 @@ export async function revalidateSiteContent(paths = []) {
   ];
   const all = [...new Set([...defaults, ...paths])];
   try {
-    await fetch("/api/admin/revalidate", {
+    const response = await fetch("/api/admin/revalidate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ paths: all, tags: ["site-content"] }),
+      cache: "no-store",
     });
+    return response.ok;
   } catch {
-    // Non-fatal — content still saved in DB
+    // The caller may show a warning; the database save has already succeeded.
+    return false;
   }
 }

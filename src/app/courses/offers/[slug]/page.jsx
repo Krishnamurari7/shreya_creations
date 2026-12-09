@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import CoursesOfferBanner from "@/components/CoursesOfferBanner";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { courseOfferBySlug } from "@/lib/course-offers";
 import { getRequestLocale, localizedPath } from "@/lib/locale";
 import { breadcrumbJsonLd, breadcrumbLabel, buildMetadata } from "@/lib/seo";
@@ -31,7 +31,7 @@ function safeHref(value) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("courses");
   const offer = courseOfferBySlug(site.pages?.courses, slug);
   if (!offer) return { robots: { index: false } };
   const title = localized(offer, "title", locale);
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }) {
 export default async function CourseOfferPage({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("courses");
   const offer = courseOfferBySlug(site.pages?.courses, slug);
   if (!offer) notFound();
 

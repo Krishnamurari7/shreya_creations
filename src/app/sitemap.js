@@ -1,4 +1,4 @@
-import { getCourses, getLookbookPosts, getPortfolio, getProducts, getSiteSettings } from "@/lib/data";
+import { getCourses, getLookbookPosts, getPortfolio, getProducts, getSiteSettingsForPages } from "@/lib/data";
 import { sitemapWithAlternates } from "@/lib/seo";
 import { BOUTIQUE_SERVICES } from "@/lib/boutique-services";
 import { publishedCourseOffers } from "@/lib/course-offers";
@@ -79,7 +79,7 @@ export default async function sitemap() {
       getProducts(),
       getPortfolio(),
       getLookbookPosts(),
-      getSiteSettings(),
+      getSiteSettingsForPages("courses", "customPages"),
     ]);
     const [courses, products, portfolio, posts, site] = results.map((result) =>
       result.status === "fulfilled" ? result.value : null

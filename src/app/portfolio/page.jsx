@@ -9,7 +9,7 @@ import PageCTA from "@/components/PageCTA";
 import PageSeoIntro from "@/components/PageSeoIntro";
 import JsonLdScript from "@/components/JsonLdScript";
 import { TrustWall } from "@/components/Sections";
-import { getPortfolio, getSiteSettings, getTrustStats } from "@/lib/data";
+import { getPortfolio, getSiteSettingsForPages, getTrustStats } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel, DEFAULT_OG_IMAGE } from "@/lib/seo";
@@ -29,7 +29,7 @@ export default async function PortfolioPage() {
   const locale = await getRequestLocale();
   const [items, site, trust] = await Promise.all([
     getPortfolio(),
-    getSiteSettings(),
+    getSiteSettingsForPages("portfolio"),
     getTrustStats(),
   ]);
   const portfolio = site.pages?.portfolio || {};

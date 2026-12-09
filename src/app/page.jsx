@@ -4,7 +4,7 @@ import {
   getCourses,
   getPortfolio,
   getTestimonials,
-  getSiteSettings,
+  getSiteSettingsForPages,
   getTrustStats,
 } from "@/lib/data";
 import { PROCESS } from "@/lib/seed";
@@ -24,7 +24,7 @@ const HOME_META_FALLBACK = {
 const HOME_OG_IMAGE = MEDIA.slider3;
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("home", "customPages", "homePopup");
   const home = site.pages?.home || {};
   const title = home.metaTitle || home.meta_title || HOME_META_FALLBACK.title;
   const description =
@@ -42,7 +42,7 @@ export async function generateMetadata() {
 
 export default async function HomePage() {
   const [site, courses, portfolio, testimonials, trust] = await Promise.all([
-    getSiteSettings(),
+    getSiteSettingsForPages("home", "customPages", "homePopup"),
     getCourses(),
     getPortfolio(),
     getTestimonials(),

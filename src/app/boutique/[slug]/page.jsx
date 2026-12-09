@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import BoutiqueServiceLandingClient from "@/components/BoutiqueServiceLandingClient";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getProducts, getSiteSettings, getTestimonials } from "@/lib/data";
+import { getProducts, getSiteSettingsForPages, getTestimonials } from "@/lib/data";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel } from "@/lib/seo";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }) {
   if (!service) return {};
 
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages(service.cmsKey);
   const defaults = PAGE_DEFAULTS[service.cmsKey] || {};
   const page = site.pages?.[service.cmsKey] || {};
   const landing = resolveBoutiqueLanding(slug, page) || getBoutiqueLanding(slug);
@@ -71,7 +71,7 @@ export default async function BoutiqueServicePage({ params }) {
   const locale = await getRequestLocale();
   const [products, site, testimonials] = await Promise.all([
     getProducts(),
-    getSiteSettings(),
+    getSiteSettingsForPages(service.cmsKey),
     getTestimonials(),
   ]);
 
