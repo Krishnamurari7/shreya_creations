@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import StudentRegistrationForm from "@/components/StudentRegistrationForm";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getCourseBySlug, getPortfolio, getSiteSettings, getTestimonials } from "@/lib/data";
+import { getCourseBySlug, getPortfolio, getSiteChromeSettings, getTestimonials } from "@/lib/data";
 import { getRequestLocale, localizedPath } from "@/lib/locale";
 import { absoluteUrl, buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { educationalOrganizationId } from "@/lib/json-ld";
@@ -120,7 +120,7 @@ export default async function BoutiqueMasterCommando2027Page() {
   const t = COPY[hi ? "hi" : "en"];
   const [course, site, testimonials, portfolio] = await Promise.all([
     getCourseBySlug(COURSE_SLUG),
-    getSiteSettings(),
+    getSiteChromeSettings(),
     getTestimonials(),
     getPortfolio(),
   ]);

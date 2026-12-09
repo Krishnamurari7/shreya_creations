@@ -2,7 +2,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { mergePageDefaults, normalizePillars } from "@/lib/cms";
+import { mergePageDefaults, normalizePillars, PAGE_DEFAULTS } from "@/lib/cms";
 import { buildSITE, buildTrustFromSite } from "@/lib/site-config";
 import * as seed from "@/lib/seed";
 
@@ -226,6 +226,116 @@ async function getSiteSettingsUncached() {
   }
 }
 
+
+/**
+ * Public chrome only. The 300 KB settings.pages document must never be read by
+ * the root layout, especially on paid-admission and authenticated routes.
+ * The existing full getSiteSettings() remains available for admin-compatible
+ * fallbacks; all normal public pages use page-scoped JSON projections below.
+ */
+const PUBLIC_SETTINGS_COLUMNS = [
+  "id", "brand", "boutique", "tagline", "tagline_hi", "intro", "intro_hi",
+  "about_body", "about_body_hi", "about_pillars", "whatsapp", "phone",
+  "email", "address", "city", "founded", "map_embed_url", "socials",
+  "services", "process_steps", "hero_marquee", "instagram_embed",
+  "default_language", "updated_at", "boutique_hi", "founding_year",
+  "students_taught", "outfits_delivered", "express_delivery_hours",
+  "phone_primary", "phone_secondary", "address_line", "pincode",
+  "studio_hours", "closed_days", "whatsapp_number", "founded_hi",
+  "google_reviews_url", "google_rating", "google_review_count",
+  "geo_lat", "geo_lng",
+].join(",");
+
+const getSiteChromeCached = unstable_cache(async () => {
+  if (!isSupabaseConfigured()) {
+    return buildSITE(
+      { ...seed.SITE, pages: mergePageDefaults(), aboutPillars: normalizePillars() },
+      { coursesCount: seed.COURSES.filter((course) => course.published !== false && !course.is_addon).length }
+    );
+  }
+
+  const supabase = createPublicClient();
+  if (!supabase) throw new Error("Public Supabase client is unavailable");
+  const [settingsResult, coursesResult, nextBatch] = await Promise.all([
+    supabase.from("settings")
+      .select(`${PUBLIC_SETTINGS_COLUMNS},boutique_nav:pages->shop->boutiqueNav,cta_boxes:pages->ctaBoxes`)
+      .eq("id", 1)
+      .maybeSingle(),
+    supabase.from("courses").select("is_addon").eq("published", true),
+    getNextBatch(),
+  ]);
+  if (settingsResult.error) throw settingsResult.error;
+  if (coursesResult.error) throw coursesResult.error;
+
+  const courseRows = coursesResult.data || [];
+  const coursesCount = courseRows.filter((course) => !course.is_addon).length || courseRows.length;
+  const data = settingsResult.data;
+  const normalized = normalizeSettings(data ? {
+    ...data,
+    pages: {
+      shop: { boutiqueNav: data.boutique_nav },
+      ctaBoxes: data.cta_boxes,
+    },
+  } : null);
+  if (!normalized) {
+    return buildSITE({ ...seed.SITE, pages: mergePageDefaults() }, { coursesCount });
+  }
+  return buildSITE({
+    ...seed.SITE,
+    ...normalized,
+    nextBatchDate: nextBatch?.start_date ?? normalized.next_batch_date ?? normalized.nextBatchDate,
+    nextBatchSeats: nextBatch?.seats_left ?? normalized.next_batch_seats ?? normalized.nextBatchSeats,
+    socials: {
+      ...seed.SITE.socials,
+      ...(normalized.socials || {}),
+      facebook: normalized.socials?.facebook?.trim() || seed.SITE.socials.facebook,
+    },
+  }, { coursesCount });
+}, ["site-chrome-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+
+const getSiteChromeForRequest = cache(() => getSiteChromeCached());
+
+export async function getSiteChromeSettings() {
+  try {
+    return await getSiteChromeForRequest();
+  } catch {
+    // Preserve the prior public rendering if a projection is temporarily unavailable.
+    return getSiteSettings();
+  }
+}
+
+const getPageFragmentsCached = unstable_cache(async (keyString) => {
+  if (!isSupabaseConfigured()) return {};
+  const keys = keyString.split(",").filter(Boolean);
+  if (!keys.length) return {};
+  const select = keys.map((key, index) => `page${index}:pages->${key}`).join(",");
+  const supabase = createPublicClient();
+  if (!supabase) throw new Error("Public Supabase client is unavailable");
+  const { data, error } = await supabase.from("settings").select(select).eq("id", 1).maybeSingle();
+  if (error) throw error;
+  return Object.fromEntries(keys.map((key, index) => [key, data?.[`page${index}`]]));
+}, ["site-page-fragments-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+
+const getSiteForPagesForRequest = cache(async (keyString) => {
+  const site = await getSiteChromeSettings();
+  if (!keyString) return site;
+  try {
+    const fragments = await getPageFragmentsCached(keyString);
+    return { ...site, pages: mergePageDefaults({ ...site.pages, ...fragments }) };
+  } catch {
+    // A failing JSON projection must not remove CMS content from public pages.
+    return getSiteSettings();
+  }
+});
+
+/** Fetch only the public CMS sections used by this page; admin data is never cached here. */
+export function getSiteSettingsForPages(...pageKeys) {
+  const keys = [...new Set(pageKeys.flat())]
+    .filter((key) => typeof key === "string" && Object.hasOwn(PAGE_DEFAULTS, key))
+    .sort();
+  return getSiteForPagesForRequest(keys.join(","));
+}
+
 const getPublishedProductsCached = unstable_cache(
   async () => fetchProducts(false),
   ["products-published"],
@@ -251,7 +361,7 @@ async function fetchProducts(includeUnpublished = false) {
   }
 }
 
-export async function getProductBySlug(slug) {
+async function fetchProductBySlug(slug) {
   if (!isSupabaseConfigured()) {
     return normalizeProduct(seed.PRODUCTS.find((p) => p.slug === slug) || null);
   }
@@ -293,7 +403,7 @@ async function fetchCourses(includeUnpublished = false) {
   return coursesFromDbRows(data);
 }
 
-export async function getCourseBySlug(slug) {
+async function fetchCourseBySlug(slug) {
   const seedCourse = seed.COURSES.find((c) => c.slug === slug) || null;
   if (!isSupabaseConfigured()) return seedCourse ? normalizeCourse(seedCourse) : null;
 
@@ -327,7 +437,7 @@ export async function getPortfolio() {
   }
 }
 
-export async function getPortfolioBySlug(slug) {
+async function fetchPortfolioBySlug(slug) {
   const fromSeed = () =>
     normalizePortfolioItem(
       seed.PORTFOLIO.find((item) => (item.slug || slugifyTitle(item.title)) === slug) || null
@@ -344,7 +454,7 @@ export async function getPortfolioBySlug(slug) {
   }
 }
 
-export async function getTestimonials() {
+async function fetchTestimonials() {
   if (!isSupabaseConfigured()) return seed.TESTIMONIALS;
   try {
     const supabase = createPublicClient();
@@ -355,7 +465,7 @@ export async function getTestimonials() {
   }
 }
 
-export async function getTrustStats() {
+async function fetchTrustStats() {
   // Prefer DB trust wall; else derive from SITE defaults (same numbers as site-config).
   const fallback = buildTrustFromSite(seed.SITE);
 
@@ -379,7 +489,7 @@ export async function getTrustStats() {
   }
 }
 
-export async function getFaqs() {
+async function fetchFaqs() {
   if (!isSupabaseConfigured()) return seed.FAQS;
   try {
     const supabase = createPublicClient();
@@ -400,7 +510,7 @@ export async function getFaqs() {
   }
 }
 
-export async function getPolicyPage(slug) {
+async function fetchPolicyPage(slug) {
   if (!isSupabaseConfigured()) return seed.POLICIES[slug] || null;
   try {
     const supabase = createPublicClient();
@@ -418,7 +528,7 @@ export async function getPolicyPage(slug) {
   }
 }
 
-export async function getLookbookPosts() {
+async function fetchLookbookPosts() {
   if (!isSupabaseConfigured()) return seed.LOOKBOOK;
   try {
     const supabase = createPublicClient();
@@ -434,7 +544,7 @@ export async function getLookbookPosts() {
   }
 }
 
-export async function getLookbookPostBySlug(slug) {
+async function fetchLookbookPostBySlug(slug) {
   const fromSeed = () => seed.LOOKBOOK.find((post) => post.slug === slug) || null;
 
   if (!isSupabaseConfigured()) return fromSeed();
@@ -453,7 +563,7 @@ export async function getLookbookPostBySlug(slug) {
   }
 }
 
-export async function getNextBatch() {
+async function fetchNextBatch() {
   if (!isSupabaseConfigured()) return null;
   try {
     const supabase = createPublicClient();
@@ -528,5 +638,34 @@ export async function getAdminCounts() {
     };
   }
 }
+
+
+/*
+ * These readers contain only published, anonymous content. Keep private/admin,
+ * admissions, checkout and authenticated student queries outside this cache.
+ * R2 incremental cache persists these entries across Cloudflare Worker isolates.
+ */
+const publicDataCacheOptions = { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE };
+const productBySlugCached = unstable_cache(fetchProductBySlug, ["product-by-slug-v1"], publicDataCacheOptions);
+const courseBySlugCached = unstable_cache(fetchCourseBySlug, ["course-by-slug-v1"], publicDataCacheOptions);
+const portfolioBySlugCached = unstable_cache(fetchPortfolioBySlug, ["portfolio-by-slug-v1"], publicDataCacheOptions);
+const testimonialsCached = unstable_cache(fetchTestimonials, ["testimonials-public-v1"], publicDataCacheOptions);
+const trustStatsCached = unstable_cache(fetchTrustStats, ["trust-stats-public-v1"], publicDataCacheOptions);
+const faqsCached = unstable_cache(fetchFaqs, ["faqs-public-v1"], publicDataCacheOptions);
+const policyPageCached = unstable_cache(fetchPolicyPage, ["policy-page-public-v1"], publicDataCacheOptions);
+const lookbookPostsCached = unstable_cache(fetchLookbookPosts, ["lookbook-posts-public-v1"], publicDataCacheOptions);
+const lookbookPostBySlugCached = unstable_cache(fetchLookbookPostBySlug, ["lookbook-post-by-slug-v1"], publicDataCacheOptions);
+const nextBatchCached = unstable_cache(fetchNextBatch, ["next-batch-public-v1"], publicDataCacheOptions);
+
+export const getProductBySlug = cache((slug) => productBySlugCached(slug));
+export const getCourseBySlug = cache((slug) => courseBySlugCached(slug));
+export const getPortfolioBySlug = cache((slug) => portfolioBySlugCached(slug));
+export const getTestimonials = cache(() => testimonialsCached());
+export const getTrustStats = cache(() => trustStatsCached());
+export const getFaqs = cache(() => faqsCached());
+export const getPolicyPage = cache((slug) => policyPageCached(slug));
+export const getLookbookPosts = cache(() => lookbookPostsCached());
+export const getLookbookPostBySlug = cache((slug) => lookbookPostBySlugCached(slug));
+export const getNextBatch = cache(() => nextBatchCached());
 
 export { seed };

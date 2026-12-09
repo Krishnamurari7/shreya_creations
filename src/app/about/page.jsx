@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import AboutClient from "@/components/AboutClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, breadcrumbLabel } from "@/lib/seo";
@@ -17,7 +17,7 @@ const ABOUT_META_FALLBACK = {
 };
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("about");
   const about = site.pages?.about || {};
   const title = about.metaTitle || about.meta_title || ABOUT_META_FALLBACK.title;
   const description =
@@ -34,7 +34,7 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("about");
   const about = site.pages?.about || {};
 
   return (

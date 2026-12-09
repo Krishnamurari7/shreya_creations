@@ -6,7 +6,7 @@ import BlogGrid from "@/components/BlogGrid";
 import PageCTA from "@/components/PageCTA";
 import PageSeoIntro from "@/components/PageSeoIntro";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getLookbookPosts, getSiteSettings } from "@/lib/data";
+import { getLookbookPosts, getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { getRequestLocale } from "@/lib/locale";
@@ -30,7 +30,7 @@ function isLegacyLookbookCopy(value = "") {
 }
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("lookbook");
   const page = site.pages?.lookbook || {};
   return buildMetadata({
     title: blogListingMetaTitle(page),
@@ -43,7 +43,7 @@ export async function generateMetadata() {
 
 export default async function BlogPage() {
   const locale = await getRequestLocale();
-  const [posts, site] = await Promise.all([getLookbookPosts(), getSiteSettings()]);
+  const [posts, site] = await Promise.all([getLookbookPosts(), getSiteSettingsForPages("lookbook")]);
   const cms = site.pages?.lookbook || {};
   const cta = pageCtaProps(cms);
 

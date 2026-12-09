@@ -5,7 +5,7 @@ import PageCTA from "@/components/PageCTA";
 import BlogArticleSection from "@/components/BlogArticleSection";
 import BlogPostHero from "@/components/BlogPostHero";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getLookbookPostBySlug, getSiteSettings } from "@/lib/data";
+import { getLookbookPostBySlug, getSiteChromeSettings } from "@/lib/data";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { getRequestLocale } from "@/lib/locale";
 import { estimateReadingMinutes, extractBlogFaqs } from "@/lib/blog-markdown";
@@ -76,7 +76,7 @@ export async function generateMetadata({ params }) {
 export default async function BlogPostPage({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const [post, site] = await Promise.all([getLookbookPostBySlug(slug), getSiteSettings()]);
+  const [post, site] = await Promise.all([getLookbookPostBySlug(slug), getSiteChromeSettings()]);
   if (!post) return notFound();
 
   const copy = localizedPost(post, locale);

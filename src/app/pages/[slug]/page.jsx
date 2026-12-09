@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import JsonLdScript from "@/components/JsonLdScript";
 import CustomPageView from "./CustomPageView";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { customPageBySlug } from "@/lib/custom-pages";
 import { getRequestLocale } from "@/lib/locale";
 import { breadcrumbJsonLd, breadcrumbLabel, buildMetadata, DEFAULT_OG_IMAGE } from "@/lib/seo";
@@ -16,7 +16,7 @@ function localized(item, key, locale) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("customPages");
   const page = customPageBySlug(site.pages?.customPages, slug);
   if (!page) return { robots: { index: false } };
   const title = localized(page, "metaTitle", locale) || localized(page, "title", locale);
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }) {
 export default async function CustomPage({ params }) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("customPages");
   const page = customPageBySlug(site.pages?.customPages, slug);
   if (!page) notFound();
 

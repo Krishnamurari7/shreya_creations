@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import SeoLandingClient from "@/components/SeoLandingClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { getRequestLocale } from "@/lib/locale";
@@ -13,7 +13,7 @@ const { meta, path } = BOUTIQUE_BORING_ROAD;
 const CMS_DEFAULTS = PAGE_DEFAULTS.boutiqueBoringRoad;
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("boutiqueBoringRoad");
   const page = site.pages?.boutiqueBoringRoad || {};
   return buildMetadata({
     title: page.metaTitle || page.meta_title || CMS_DEFAULTS.meta_title || meta.title,
@@ -27,7 +27,7 @@ export async function generateMetadata() {
 
 export default async function BoutiqueBoringRoadPage() {
   const locale = await getRequestLocale();
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("boutiqueBoringRoad");
   const cmsPage = site.pages?.boutiqueBoringRoad || {};
   const cta = pageCtaProps(cmsPage);
 

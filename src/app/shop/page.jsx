@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import BoutiqueClient from "@/components/BoutiqueClient";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getProducts, getSiteSettings, getTestimonials } from "@/lib/data";
+import { getProducts, getSiteSettingsForPages, getTestimonials } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { getRequestLocale } from "@/lib/locale";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
@@ -18,7 +18,7 @@ const SHOP_META_FALLBACK = {
 };
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("shop", "home");
   const shop = site.pages?.shop || {};
   const title = shop.metaTitle || shop.meta_title || SHOP_META_FALLBACK.title;
   const description =
@@ -42,7 +42,7 @@ export default async function ShopPage({ searchParams }) {
   const locale = await getRequestLocale();
   const [products, site, testimonials] = await Promise.all([
     getProducts(),
-    getSiteSettings(),
+    getSiteSettingsForPages("shop", "home"),
     getTestimonials(),
   ]);
   const shop = site.pages?.shop || {};

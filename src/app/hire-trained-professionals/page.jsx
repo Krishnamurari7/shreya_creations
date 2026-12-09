@@ -1,5 +1,5 @@
 import HireStaffClient from "@/components/HireStaffClient";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteChromeSettings } from "@/lib/data";
 import { waLink } from "@/lib/whatsapp";
 
 export const metadata = {
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function HireTrainedProfessionalsPage() {
-  const site = await getSiteSettings();
+  const site = await getSiteChromeSettings();
   const digits = String(site?.whatsapp || "").replace(/\D/g, "");
   const contactHref = digits.length >= 10 ? waLink(site.whatsapp, "Hello Shreya Creation, I would like to discuss a fashion staffing requirement.") : null;
   return <HireStaffClient contactHref={contactHref} locale="en" />;

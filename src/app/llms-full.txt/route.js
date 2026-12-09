@@ -1,5 +1,5 @@
 import {
-  getSiteSettings,
+  getSiteChromeSettings,
   getCourses,
   getProducts,
   getLookbookPosts,
@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export async function GET() {
   const [site, courses, products, posts, faqs] = await Promise.all([
-    getSiteSettings(),
+    getSiteChromeSettings(),
     getCourses(),
     getProducts(),
     getLookbookPosts(),

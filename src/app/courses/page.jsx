@@ -4,7 +4,7 @@ import CoursesOfferBanner from "@/components/CoursesOfferBanner";
 import { InstituteSeoBlocks } from "@/components/InstituteSeoSections";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getCourses, getSiteSettings } from "@/lib/data";
+import { getCourses, getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { activeCourseOffer } from "@/lib/course-offers";
@@ -21,7 +21,7 @@ const COURSES_META_FALLBACK = {
 };
 
 export async function generateMetadata() {
-  const site = await getSiteSettings();
+  const site = await getSiteSettingsForPages("courses");
   const courses = site.pages?.courses || {};
   const title = courses.metaTitle || courses.meta_title || COURSES_META_FALLBACK.title;
   const description =
@@ -41,7 +41,7 @@ export async function generateMetadata() {
 
 export default async function CoursesPage() {
   const locale = await getRequestLocale();
-  const [courses, site] = await Promise.all([getCourses(), getSiteSettings()]);
+  const [courses, site] = await Promise.all([getCourses(), getSiteSettingsForPages("courses")]);
   const coursesPage = site.pages?.courses || {};
 
   return (
