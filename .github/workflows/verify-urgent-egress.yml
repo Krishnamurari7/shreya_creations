@@ -2,7 +2,7 @@ name: Verify urgent public egress changes
 
 on:
   push:
-    branches: [codex/urgent-egress-dec9]
+    branches: [codex/urgent-egress-dec9, codex/public-render-cpu-dec9]
   workflow_dispatch:
 
 permissions:
@@ -23,3 +23,4 @@ jobs:
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
       - run: npm run build
+      - run: npm run build:opennext

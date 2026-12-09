@@ -2,14 +2,14 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { mergePageDefaults, normalizePillars, PAGE_DEFAULTS } from "@/lib/cms";
+import { mergePageDefaults, mergePageDefaultsForKeys, normalizePillars, PAGE_DEFAULTS } from "@/lib/cms";
 import { buildSITE, buildTrustFromSite } from "@/lib/site-config";
 import * as seed from "@/lib/seed";
 
 const SITE_CONTENT_TAG = "site-content";
 const PUBLIC_REVALIDATE = 3600;
 
-function normalizeSettings(data) {
+function normalizeSettings(data, { mergePages = true } = {}) {
   if (!data) return null;
   return {
     ...data,
@@ -28,7 +28,7 @@ function normalizeSettings(data) {
     instagramEmbed: data.instagram_embed ?? data.instagramEmbed,
     defaultLanguage: data.default_language ?? data.defaultLanguage ?? "en",
     services: data.services ?? [],
-    pages: mergePageDefaults(data.pages),
+    pages: mergePages ? mergePageDefaults(data.pages) : (data.pages || {}),
     aboutPillars: normalizePillars(data.about_pillars ?? data.aboutPillars),
     foundingYear: data.founding_year ?? data.foundingYear,
     studentsTaught: data.students_taught ?? data.studentsTaught,
@@ -276,7 +276,7 @@ const getSiteChromeCached = unstable_cache(async () => {
       shop: { boutiqueNav: data.boutique_nav },
       ctaBoxes: data.cta_boxes,
     },
-  } : null);
+  } : null, { mergePages: false });
   if (!normalized) {
     return buildSITE({ ...seed.SITE, pages: mergePageDefaults() }, { coursesCount });
   }
@@ -321,7 +321,8 @@ const getSiteForPagesForRequest = cache(async (keyString) => {
   if (!keyString) return site;
   try {
     const fragments = await getPageFragmentsCached(keyString);
-    return { ...site, pages: mergePageDefaults({ ...site.pages, ...fragments }) };
+    const keys = keyString.split(",").filter(Boolean);
+    return { ...site, pages: { ...site.pages, ...mergePageDefaultsForKeys(fragments, keys) } };
   } catch {
     // A failing JSON projection must not remove CMS content from public pages.
     return getSiteSettings();
