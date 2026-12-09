@@ -72,6 +72,20 @@ export function mergePageDefaults(pages = {}) {
   return merged;
 }
 
+/** Merge only the CMS sections requested by this public page. */
+export function mergePageDefaultsForKeys(pages = {}, keys = []) {
+  const merged = {};
+  for (const slug of keys) {
+    if (!Object.hasOwn(PAGE_DEFAULTS, slug)) continue;
+    const base = keysToCamel(PAGE_DEFAULTS[slug]);
+    const fromDb = pages[slug] && typeof pages[slug] === "object" ? keysToCamel(pages[slug]) : {};
+    merged[slug] = slug === "nri" && isStaleNriPage(fromDb)
+      ? base
+      : mergePreferFilled(base, fromDb);
+  }
+  return merged;
+}
+
 export function normalizePillars(raw) {
   if (!Array.isArray(raw) || !raw.length) return DEFAULT_PILLARS.map(keysToCamel);
   return raw.map((p) => ({

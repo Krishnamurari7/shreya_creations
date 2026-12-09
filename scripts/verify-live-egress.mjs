@@ -16,6 +16,21 @@ async function request(url, options = {}) {
   return fetch(url, { headers: { ...headers, ...(options.headers || {}) }, signal: AbortSignal.timeout(30000), ...options });
 }
 
+// This static marker appears only after the Worker with observability and the
+// lighter public renderer has been deployed. Keep the smoke test off older builds.
+let currentBuildLive = false;
+for (let attempt = 0; attempt < 45; attempt++) {
+  try {
+    const response = await request(SITE + "/egress-smoke-v2.txt?probe=" + attempt);
+    if (response.ok && (await response.text()).trim() === "observability-and-public-render-2026-12-09") {
+      currentBuildLive = true;
+      break;
+    }
+  } catch {}
+  await new Promise((resolve) => setTimeout(resolve, 20000));
+}
+if (!currentBuildLive) throw new Error("Updated Worker did not reach production within 15 minutes");
+
 const marker = report.results.find((item) => item.kind === "video" && item.output)?.output ||
   report.results.find((item) => item.kind === "image" && item.output)?.output;
 if (!marker) throw new Error("No versioned media marker in generated report");
@@ -86,11 +101,14 @@ try {
   if (sitemapUrls.length < 50) throw new Error("Sitemap unexpectedly small: " + sitemapUrls.length);
 } catch (error) { failures.push({ url: "/sitemap.xml", error: String(error) }); }
 
-for (let index = 0; index < sitemapUrls.length; index += 6) {
-  await Promise.all(sitemapUrls.slice(index, index + 6).map(async (url) => {
+for (let index = 0; index < sitemapUrls.length; index += 2) {
+  await Promise.all(sitemapUrls.slice(index, index + 2).map(async (url) => {
     try {
       let response = await request(url);
-      if (response.status >= 500) response = await request(url);
+      if (response.status >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        response = await request(url);
+      }
       if (!response.ok) throw new Error("HTTP " + response.status);
       await response.arrayBuffer();
       checked.pages++;
