@@ -1,0 +1,48 @@
+name: Copy and verify public media in Cloudflare R2
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: Existing R2 bucket name; keep it private
+        required: true
+        type: string
+      phase:
+        description: Test three formats first; all repeats that test before copying the rest
+        required: true
+        default: test
+        type: choice
+        options: [test, all]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-public-media-migration
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      R2_BUCKET: ${{ inputs.bucket }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Validate inventory without network calls
+        run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=${{ inputs.phase }}
+      - name: Copy without deleting Supabase originals
+        run: node scripts/migrate-public-media-to-r2.mjs --phase=${{ inputs.phase }}
+      - name: Keep checksum receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-${{ inputs.phase }}-receipt
+          path: reports/r2-migration-receipt.json
+          retention-days: 30
