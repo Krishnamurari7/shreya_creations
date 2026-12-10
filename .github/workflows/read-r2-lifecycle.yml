@@ -102,3 +102,45 @@ jobs:
               print("API error codes:", [item.get("code") for item in body.get("errors", [])])
               print("API errors:", [str(item.get("message", ""))[:200] for item in body.get("errors", [])])
           PY
+      - name: Aggregate 24-hour HTTP statuses without request data
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          url = f"https://api.cloudflare.com/client/v4/accounts/{account}/workers/observability/telemetry/query"
+          now = int(time.time() * 1000)
+          payload = {
+              "queryId": "r2-worker-24h-status-audit",
+              "view": "calculations",
+              "ignoreSeries": True,
+              "dry": True,
+              "timeframe": {"from": now - 24 * 3600 * 1000, "to": now},
+              "parameters": {
+                  "calculations": [{"operator": "count", "alias": "requests"}],
+                  "datasets": ["cloudflare-workers"],
+                  "filters": [{"key": "$metadata.service", "operation": "eq", "type": "string", "value": "shreyacreations"}],
+                  "groupBys": [{"type": "number", "value": "$metadata.statusCode"}],
+                  "limit": 25
+              }
+          }
+          request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={
+              "Authorization": "Bearer " + token, "Content-Type": "application/json"
+          }, method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  status, body = response.status, json.load(response)
+          except urllib.error.HTTPError as error:
+              status, body = error.code, json.load(error)
+          print("24h status API HTTP:", status)
+          if status == 200:
+              calculations = (body.get("result") or {}).get("calculations", [])
+              statuses = calculations[0].get("aggregates", []) if calculations else []
+              print("24h HTTP status aggregates:", json.dumps([
+                  {"status": item.get("groupKey"), "count": item.get("value"),
+                   "sample_interval": item.get("sampleInterval")} for item in statuses
+              ]))
+          else:
+              print("API error codes:", [item.get("code") for item in body.get("errors", [])])
+          PY
