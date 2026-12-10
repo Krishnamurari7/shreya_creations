@@ -21,3 +21,7 @@ jobs:
       - name: List admin cache invalidation callers
         shell: bash
         run: grep -RIn 'revalidateSiteContent' src/app/admin src/components/admin src/lib/admin || true
+      - name: Locate batch-seat display and registration mutations
+        shell: bash
+        run: |
+          grep -RInE 'NextBatchBanner|nextBatchSeats|seats_left' src --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' || true
