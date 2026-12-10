@@ -1,0 +1,20 @@
+name: Read-only source media URL audit
+
+on:
+  push:
+    branches: [codex/r2-observability-audit]
+    paths: [.github/workflows/source-media-audit.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: List source references to Supabase public media
+        shell: bash
+        run: |
+          rg -n -F 'supabase.co/storage/v1/object/public/media' src --glob '!*.json' || true
