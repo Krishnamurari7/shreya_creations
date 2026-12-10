@@ -15,10 +15,9 @@ export function isPublicDataCacheRequest(request, supabaseUrl, anonKey) {
   }
   const authorization = request.headers.get("authorization");
   const apiKey = request.headers.get("apikey");
-  if (authorization && authorization !== "Bearer " + anonKey) return false;
-  if (apiKey && apiKey !== anonKey) return false;
+  if (authorization !== "Bearer " + anonKey || apiKey !== anonKey) return false;
   const selection = url.searchParams.get("select");
-  if (!selection || selection === "*") return false;
+  if (!selection || selection === "*" || /(?:^|,)\s*(?:pages|[a-zA-Z_][\w]*:pages)(?:,|$)/.test(selection)) return false;
   if (url.pathname === "/rest/v1/settings") {
     return url.searchParams.get("id") === "eq.1";
   }
