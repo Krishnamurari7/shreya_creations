@@ -27,7 +27,7 @@ for (const url of urls) {
         status: response.status,
         cfRay: response.headers.get("cf-ray"),
         bytes: Buffer.byteLength(body),
-        excerpt: response.status >= 500 ? body.replace(/\s+/g, " ").slice(0, 300) : undefined,
+        excerpt: response.status >= 500 ? body.replace(/\s+/g, " ").slice(0, 4600) : undefined,
       });
       if (response.ok) break;
     } catch (error) {
@@ -41,7 +41,7 @@ for (const url of urls) {
     console.log(JSON.stringify({ failure: failures.at(-1) }));
   }
   if (checked % 25 === 0) console.log(JSON.stringify({ checked, total: urls.length, failures: failures.length }));
-  if (failures.length >= 5) break;
+  if (failures.length >= 1) break;
   await sleep(350);
 }
 console.log(JSON.stringify({ result: "sequential-sitemap", checked, total: urls.length, failures }));
