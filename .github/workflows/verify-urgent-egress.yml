@@ -19,10 +19,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/probe-site-sequential.mjs
-        continue-on-error: true
       - run: node --check scripts/migrate-public-media-to-r2.mjs
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
+      - run: node --test scripts/test-public-cache-policy.mjs
       - run: npm run build
       - run: npm run build:opennext
+      - run: npx wrangler deploy --dry-run --outdir .wrangler-dryrun
