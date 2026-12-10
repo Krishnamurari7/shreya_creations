@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PUBLIC_SETTINGS_CHROME_SELECT } from "../src/lib/supabase/public-response-cache-policy.mjs";
+import { PUBLIC_DATA_CACHE_DATA_PREFIX, PUBLIC_SETTINGS_CHROME_SELECT } from "../src/lib/supabase/public-response-cache-policy.mjs";
 import {
   fetchCachedPublicResponse,
   invalidateCachedPublicResponses,
@@ -13,8 +13,14 @@ const headers = { apikey: anonKey, Authorization: "Bearer " + anonKey };
 
 function fakeBucket() {
   const objects = new Map();
+  const deleted = [];
   return {
-    objects,
+    objects, deleted,
+    async delete(key) {
+      assert.equal(key.startsWith(PUBLIC_DATA_CACHE_DATA_PREFIX), true);
+      deleted.push(key);
+      objects.delete(key);
+    },
     async get(key) {
       const value = objects.get(key);
       return value === undefined ? null : { text: async () => value };
@@ -48,6 +54,7 @@ test("anonymous public response is reused, expires, and refreshes after admin in
   const afterExpiry = await fetchCachedPublicResponse(url, { headers }, options);
   assert.deepEqual(await afterExpiry.json(), { value: 3 });
   assert.equal(calls, 3);
+  assert.equal(bucket.deleted.length, 1);
 });
 
 test("private sessions and no-store responses are never read from or written to R2", async () => {
