@@ -27,7 +27,8 @@ jobs:
       - name: Run ephemeral Cloudflare remote preview
         shell: bash
         run: |
-          npx wrangler dev --remote --ip 127.0.0.1 --port 8787 > /tmp/r2-worker-preview.log 2>&1 &
+          node scripts/write-r2-preview-config.mjs
+          npx wrangler dev --config .wrangler-r2-preview.jsonc --ip 127.0.0.1 --port 8787 > /tmp/r2-worker-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           if ! node scripts/verify-r2-worker-preview.mjs; then
