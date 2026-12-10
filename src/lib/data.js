@@ -1,5 +1,6 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
+import { PUBLIC_SETTINGS_CHROME_SELECT, PUBLIC_COURSE_LIST_SELECT } from "@/lib/supabase/public-response-cache-policy.mjs";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { mergePageDefaults, mergePageDefaultsForKeys, normalizePillars, PAGE_DEFAULTS } from "@/lib/cms";
@@ -233,19 +234,6 @@ async function getSiteSettingsUncached() {
  * The existing full getSiteSettings() remains available for admin-compatible
  * fallbacks; all normal public pages use page-scoped JSON projections below.
  */
-const PUBLIC_SETTINGS_COLUMNS = [
-  "id", "brand", "boutique", "tagline", "tagline_hi", "intro", "intro_hi",
-  "about_body", "about_body_hi", "about_pillars", "whatsapp", "phone",
-  "email", "address", "city", "founded", "map_embed_url", "socials",
-  "services", "process_steps", "hero_marquee", "instagram_embed",
-  "default_language", "updated_at", "boutique_hi", "founding_year",
-  "students_taught", "outfits_delivered", "express_delivery_hours",
-  "phone_primary", "phone_secondary", "address_line", "pincode",
-  "studio_hours", "closed_days", "whatsapp_number", "founded_hi",
-  "google_reviews_url", "google_rating", "google_review_count",
-  "geo_lat", "geo_lng",
-].join(",");
-
 const getSiteChromePublic = async () => {
   if (!isSupabaseConfigured()) {
     return buildSITE(
@@ -258,7 +246,7 @@ const getSiteChromePublic = async () => {
   if (!supabase) throw new Error("Public Supabase client is unavailable");
   const [settingsResult, coursesResult, nextBatch] = await Promise.all([
     supabase.from("settings")
-      .select(`${PUBLIC_SETTINGS_COLUMNS},boutique_nav:pages->shop->boutiqueNav,cta_boxes:pages->ctaBoxes`)
+      .select(PUBLIC_SETTINGS_CHROME_SELECT)
       .eq("id", 1)
       .maybeSingle(),
     supabase.from("courses").select("is_addon").eq("published", true),
@@ -389,11 +377,10 @@ async function fetchCourses(includeUnpublished = false) {
   if (!isSupabaseConfigured()) return seedList;
   const supabase = createPublicClient();
   if (!supabase) return seedList;
-  const publicCourseColumns = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon,updated_at";
-  let q = supabase.from("courses").select(includeUnpublished ? "*" : publicCourseColumns).order("created_at", { ascending: false });
+  let q = supabase.from("courses").select(includeUnpublished ? "*" : PUBLIC_COURSE_LIST_SELECT).order("created_at", { ascending: false });
   if (!includeUnpublished) q = q.eq("published", true);
   const { data, error } = await q;
-  // Throw on failure so unstable_cache does not store seed placeholders as "fresh" catalog data.
+  // Fail rather than treating a temporary query error as an empty catalog.
   if (error) throw error;
   // Only courses present in admin/Supabase — never append seed-only extras.
   return coursesFromDbRows(data);
