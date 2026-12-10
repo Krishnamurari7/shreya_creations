@@ -49,6 +49,7 @@ jobs:
               print("Deployment API error codes:", [e.get("code") for e in data.get("errors", [])])
           now = int(time.time() * 1000)
           payload = {
+              "queryId": "r2-production-readonly-audit",
               "view": "calculations",
               "ignoreSeries": True,
               "dry": True,
