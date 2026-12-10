@@ -1,4 +1,4 @@
-import Image from "next/image";
+import OptimizedImage from "@/components/OptimizedImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
@@ -8,6 +8,7 @@ import { getCourseBySlug, getPortfolio, getSiteChromeSettings, getTestimonials }
 import { getRequestLocale, localizedPath } from "@/lib/locale";
 import { absoluteUrl, buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { educationalOrganizationId } from "@/lib/json-ld";
+import { resolveMediaSrc } from "@/lib/media";
 
 export const revalidate = 3600;
 
@@ -149,7 +150,7 @@ export default async function BoutiqueMasterCommando2027Page() {
     name: t.title,
     description: t.aboutText,
     url,
-    image: image ? absoluteUrl(image) : undefined,
+    image: image ? absoluteUrl(resolveMediaSrc(image)) : undefined,
     provider: {
       "@type": "EducationalOrganization",
       "@id": educationalOrganizationId(),
@@ -209,7 +210,7 @@ export default async function BoutiqueMasterCommando2027Page() {
             </div>
           </div>
           {image && <div className="overflow-hidden rounded-[1.5rem] border border-white/15 bg-[#342433]">
-            <Image src={image} alt="Boutique Master Commando training at Shreya Creation Patna" width={640} height={760} sizes="(max-width: 1023px) 100vw, 40vw" quality={65} priority className="h-full max-h-[590px] w-full object-cover" />
+            <OptimizedImage src={image} alt="Boutique Master Commando training at Shreya Creation Patna" width={640} height={760} sizes="(max-width: 1023px) 100vw, 40vw" quality={65} priority className="h-full max-h-[590px] w-full object-cover" />
           </div>}
         </section>
 
@@ -254,7 +255,7 @@ export default async function BoutiqueMasterCommando2027Page() {
           <p className="mt-3 max-w-3xl text-[#604d43] dark:text-[#dfcec3]">{t.workText}</p>
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {studioWork.map((item) => <Link key={item.slug} href={localizedPath("/portfolio/" + item.slug, locale)} className="overflow-hidden rounded-2xl border border-orange/15 bg-white shadow-sm dark:bg-[#251c1b]">
-              <Image src={item.image} alt={item.title} width={480} height={360} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" quality={65} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <OptimizedImage src={item.image} alt={item.title} width={480} height={360} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" quality={65} loading="lazy" className="aspect-[4/3] w-full object-cover" />
               <div className="p-4"><span className="text-xs font-bold uppercase tracking-wider text-orange">{t.studio}</span><h3 className="mt-1 font-semibold text-ink">{item.title}</h3></div>
             </Link>)}
           </div>
