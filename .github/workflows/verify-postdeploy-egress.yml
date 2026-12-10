@@ -18,7 +18,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs scripts/test-public-response-cache-policy.mjs
+      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs scripts/test-public-response-cache-policy.mjs scripts/test-public-response-cache-core.mjs
       - name: Build Next.js with one retry for intermittent font fetch
         shell: bash
         run: npm run build || { sleep 12; npm run build; }
