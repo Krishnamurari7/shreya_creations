@@ -1,0 +1,33 @@
+name: Verify private R2 cutover after production deploy
+
+on:
+  push:
+    branches: [main]
+    paths: [src/lib/r2-media-config.js, .github/workflows/verify-r2-live.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_BUCKET: shreya-media
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verify-r2-bucket.mjs
+      - run: node scripts/verify-r2-live.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-live-verification
+          path: reports/r2-live-verification.json
+          if-no-files-found: ignore
