@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mirrorUploadedMedia } from "@/lib/supabase/mirror-r2-server";
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -52,9 +53,11 @@ export async function uploadMediaImage(
     if (libraryError) throw libraryError;
   }
 
+  const mirrorWarning = await mirrorUploadedMedia(mainPath, bytes, file.type);
   return {
     path: mainPath,
     url: pub.publicUrl,
+    ...(mirrorWarning ? { warning: mirrorWarning } : {}),
   };
 }
 
@@ -100,7 +103,8 @@ export async function uploadCoursePdf(file) {
   if (upErr) throw upErr;
 
   const { data: pub } = admin.storage.from("media").getPublicUrl(path);
-  return { path, url: pub.publicUrl };
+  const mirrorWarning = await mirrorUploadedMedia(path, buffer, "application/pdf");
+  return { path, url: pub.publicUrl, ...(mirrorWarning ? { warning: mirrorWarning } : {}) };
 }
 
 /** Signed URL for private documents bucket. */
