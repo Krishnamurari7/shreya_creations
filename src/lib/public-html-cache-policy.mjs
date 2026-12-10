@@ -68,3 +68,16 @@ export function isAdminRevalidationSuccess(request, response) {
     new URL(request.url).pathname === "/api/admin/revalidate" &&
     response.status === 200;
 }
+
+/** Preserve private/no-store origin responses exactly; cache only explicitly safe HTML. */
+export function publicHtmlCacheResponse(response) {
+  if (!isCacheableHtmlResponse(response)) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=0, s-maxage=300");
+  headers.append("Cache-Tag", "site-content");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}

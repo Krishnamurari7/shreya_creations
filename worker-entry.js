@@ -1,58 +1,22 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import handler from "./.open-next/worker.js";
-import {
-  anonymousPublicRequest,
-  isCacheableHtmlResponse,
-  isPublicHtmlRequest,
-  isAdminRevalidationSuccess,
-  publicCacheKey,
-} from "./src/lib/public-html-cache-policy.mjs";
+import { publicHtmlCacheResponse } from "./src/lib/public-html-cache-policy.mjs";
+import { gatewayFetch } from "./src/lib/public-worker-gateway.mjs";
 
-// The default entrypoint never caches: admin, APIs, auth, and private pages pass
-// through the existing OpenNext handler without any response changes.
+// Admin, API and authenticated requests pass through without shared caching.
 export default {
-  async fetch(request, env, ctx) {
-    if (isPublicHtmlRequest(request)) {
-      return ctx.exports.PublicPageCache.fetch(anonymousPublicRequest(request), {
-        cf: { cacheKey: publicCacheKey(request) },
-      });
-    }
-
-    const response = await handler.fetch(request, env, ctx);
-    // This route performs requireAdmin() before returning 200. Only a verified
-    // admin revalidation may purge shared public HTML across all data centers.
-    if (isAdminRevalidationSuccess(request, response)) {
-      try {
-        await ctx.exports.PublicPageCache.purgeSiteContent();
-      } catch {
-        return Response.json(
-          { ok: false, error: "Public page cache could not refresh; retry revalidation." },
-          { status: 503, headers: { "Cache-Control": "private, no-store" } },
-        );
-      }
-    }
-    return response;
+  fetch(request, env, ctx) {
+    return gatewayFetch(request, env, ctx, handler);
   },
 };
 
 export class PublicPageCache extends WorkerEntrypoint {
   async fetch(request) {
     const response = await handler.fetch(request, this.env, this.ctx);
-    if (!isCacheableHtmlResponse(response)) return response;
-
-    const headers = new Headers(response.headers);
-    // Browser revalidates; only Cloudflare's shared cache holds public HTML.
-    headers.set("Cache-Control", "public, max-age=0, s-maxage=300");
-    headers.append("Cache-Tag", "site-content");
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+    return publicHtmlCacheResponse(response);
   }
 
   async purgeSiteContent() {
     return this.ctx.cache.purge({ tags: ["site-content"] });
   }
 }
-

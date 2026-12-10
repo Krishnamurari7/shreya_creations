@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   anonymousPublicRequest, isCacheableHtmlResponse, isPublicHtmlRequest,
-  isAdminRevalidationSuccess, publicCacheKey,
+  isAdminRevalidationSuccess, publicCacheKey, publicHtmlCacheResponse,
 } from "../src/lib/public-html-cache-policy.mjs";
 
 const req = (path, headers = {}, method = "GET") =>
@@ -81,4 +81,20 @@ test("admin cache purge requires successful revalidation route", () => {
   }
   assert.equal(isAdminRevalidationSuccess(req("/api/admin/revalidate"), new Response("ok")), false);
   assert.equal(isAdminRevalidationSuccess(req("/api/admin/upload", {}, "POST"), new Response("ok")), false);
+});
+
+test("private origin response is returned unchanged, public HTML gets shared cache header", () => {
+  const privateResponse = new Response("secret", {
+    headers: { "Content-Type": "text/html", "Cache-Control": "private, no-store" },
+  });
+  assert.equal(publicHtmlCacheResponse(privateResponse), privateResponse);
+  assert.equal(privateResponse.headers.get("cache-tag"), null);
+
+  const publicResponse = new Response("public", {
+    headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=0" },
+  });
+  const cached = publicHtmlCacheResponse(publicResponse);
+  assert.notEqual(cached, publicResponse);
+  assert.equal(cached.headers.get("cache-control"), "public, max-age=0, s-maxage=300");
+  assert.equal(cached.headers.get("cache-tag"), "site-content");
 });

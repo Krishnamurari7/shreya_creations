@@ -3,7 +3,7 @@ name: Preview private R2 Worker without production deployment
 on:
   push:
     branches: [codex/r2-cutover-dec9]
-    paths: [.github/workflows/preview-r2-worker.yml, src/app/r2-media/**, src/lib/public-html-cache-policy.mjs, src/lib/r2-media-fallback.mjs, scripts/verify-r2-worker-preview.mjs, wrangler.jsonc, open-next.config.ts, worker-entry.js]
+    paths: [.github/workflows/preview-r2-worker.yml, src/app/r2-media/**, src/lib/public-html-cache-policy.mjs, src/lib/r2-media-fallback.mjs, scripts/verify-r2-worker-preview.mjs, wrangler.jsonc, open-next.config.ts, worker-entry.js, src/lib/public-worker-gateway.mjs]
 
 permissions:
   contents: read
