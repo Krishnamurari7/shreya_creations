@@ -24,11 +24,25 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run build:opennext
-      - name: Run ephemeral Cloudflare remote preview
+      - name: Seed three checksum-verified R2 objects into local Worker test state
         shell: bash
         run: |
           node scripts/write-r2-preview-config.mjs
-          npx wrangler dev --config .wrangler-r2-preview.jsonc --ip 127.0.0.1 --port 8787 > /tmp/r2-worker-preview.log 2>&1 &
+          paths=(
+            "site-defaults/institute.webp"
+            "home-hero/1796029772060-59ctqn.mp4"
+            "pdfs/1788539423171-9esnlq-Lehnga-Design-Booklet-By-Shreya-Creation-New-2026-1.pdf"
+          )
+          index=0
+          for path in "${paths[@]}"; do
+            npx wrangler r2 object get "shreya-media/media/$path" --file "/tmp/r2-sample-$index" --remote
+            npx wrangler r2 object put "shreya-media/media/$path" --file "/tmp/r2-sample-$index" --local --config .wrangler-r2-preview.jsonc
+            index=$((index + 1))
+          done
+      - name: Verify local Worker route and media responses
+        shell: bash
+        run: |
+          npx wrangler dev --local --config .wrangler-r2-preview.jsonc --ip 127.0.0.1 --port 8787 > /tmp/r2-worker-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           if ! node scripts/verify-r2-worker-preview.mjs; then

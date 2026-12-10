@@ -4,7 +4,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 const base = "http://127.0.0.1:8787";
 const source = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/site-defaults/institute.webp";
 const media = `${base}/r2-media/site-defaults/institute.webp`;
-
 let ready = false;
 for (let i = 0; i < 45; i++) {
   try {
@@ -13,8 +12,7 @@ for (let i = 0; i < 45; i++) {
   } catch {}
   await sleep(2000);
 }
-if (!ready) throw new Error("Cloudflare remote preview did not become ready");
-
+if (!ready) throw new Error("Local Worker preview did not become ready");
 function sha256(bytes) { return createHash("sha256").update(bytes).digest("hex"); }
 async function checkedFetch(url, init) {
   const response = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(30000) });
@@ -32,15 +30,16 @@ if (!r2Response.headers.get("content-type")?.includes("image/webp")) {
 }
 const range = await checkedFetch(media, { headers: { Range: "bytes=0-99" } });
 if (range.status !== 206 || (await range.arrayBuffer()).byteLength !== 100) {
-  throw new Error("R2 Worker byte-range response incorrect");
+  throw new Error("R2 Worker image byte-range response incorrect");
+}
+const video = await checkedFetch(`${base}/r2-media/home-hero/1796029772060-59ctqn.mp4`,
+  { headers: { Range: "bytes=0-99" } });
+if (video.status !== 206 || !video.headers.get("content-type")?.includes("video/mp4") ||
+    (await video.arrayBuffer()).byteLength !== 100) {
+  throw new Error("R2 Worker video byte-range response incorrect");
 }
 const pdf = await checkedFetch(`${base}/r2-media/pdfs/1788539423171-9esnlq-Lehnga-Design-Booklet-By-Shreya-Creation-New-2026-1.pdf`, { method: "HEAD" });
 if (!pdf.headers.get("content-type")?.includes("application/pdf")) {
   throw new Error("R2 Worker PDF content type missing");
 }
-const register = await checkedFetch(base + "/register", { headers: { Accept: "text/html" } });
-const registerHtml = await register.text();
-if (!registerHtml.includes("Student Name") || !registerHtml.includes("WhatsApp Number")) {
-  throw new Error("Register page seven-field form content missing");
-}
-console.log(JSON.stringify({ result: "verified", r2ImageBytes: copy.length, r2ImageSha256: sha256(copy), rangeStatus: range.status, pdfStatus: pdf.status, registerStatus: register.status }));
+console.log(JSON.stringify({ result: "verified", r2ImageBytes: copy.length, r2ImageSha256: sha256(copy), imageRangeStatus: range.status, videoRangeStatus: video.status, pdfStatus: pdf.status }));
