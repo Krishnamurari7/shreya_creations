@@ -1,0 +1,50 @@
+name: Read-only R2 lifecycle audit
+
+on:
+  push:
+    branches: [codex/r2-observability-audit]
+    paths: [.github/workflows/read-r2-lifecycle.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Read bucket lifecycle rules without changing them
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, urllib.error, urllib.request
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          url = f"https://api.cloudflare.com/client/v4/accounts/{account}/r2/buckets/shreya-media/lifecycle"
+          request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  body = json.load(response)
+                  status = response.status
+          except urllib.error.HTTPError as error:
+              status = error.code
+              body = json.load(error)
+          print("R2 lifecycle API HTTP:", status)
+          if status == 200:
+              result = body.get("result") or {}
+              rules = result.get("rules", []) if isinstance(result, dict) else []
+              print("Lifecycle rules:", json.dumps([
+                  {
+                    "id": item.get("id"),
+                    "enabled": item.get("enabled"),
+                    "prefix": (item.get("conditions") or {}).get("prefix"),
+                    "delete_condition": (item.get("deleteObjectsTransition") or {}).get("condition"),
+                  }
+                  for item in rules
+              ]))
+          else:
+              print("API error codes:", [item.get("code") for item in body.get("errors", [])])
+          PY
