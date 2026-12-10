@@ -12,7 +12,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -99,3 +99,6 @@ jobs:
               response.read(128)
               conn.close()
           PY
+      - uses: actions/checkout@v4
+      - name: Audit rendered public media URLs at low concurrency
+        run: node scripts/audit-live-media-links.mjs
