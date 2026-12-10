@@ -7,7 +7,7 @@ const sitemapResponse = await fetch(site + "/sitemap.xml", {
 });
 if (!sitemapResponse.ok) throw new Error("Sitemap HTTP " + sitemapResponse.status);
 const xml = await sitemapResponse.text();
-const urls = [...new Set([...xml.matchAll(/<loc>([^<]+)<\\/loc>/g)]
+const urls = [...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map((match) => match[1].replaceAll("&amp;", "&"))
   .filter((url) => url.startsWith(site + "/")))];
 if (urls.length < 50) throw new Error("Sitemap unexpectedly small: " + urls.length);
@@ -27,7 +27,7 @@ for (const url of urls) {
         status: response.status,
         cfRay: response.headers.get("cf-ray"),
         bytes: Buffer.byteLength(body),
-        excerpt: response.status >= 500 ? body.replace(/\\s+/g, " ").slice(0, 300) : undefined,
+        excerpt: response.status >= 500 ? body.replace(/\s+/g, " ").slice(0, 300) : undefined,
       });
       if (response.ok) break;
     } catch (error) {
