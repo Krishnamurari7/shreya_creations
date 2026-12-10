@@ -2,7 +2,94 @@ export const PUBLIC_DATA_CACHE_TTL_MS = 10 * 60 * 1000;
 export const PUBLIC_DATA_CACHE_MAX_BYTES = 512 * 1024;
 export const PUBLIC_DATA_CACHE_VERSION_KEY = "site-public-data-cache/v1/generation";
 
-const FORBIDDEN_CACHE_CONTROL = /(?:^|,)\s*(?:private|no-store|no-cache)\b/i;
+export const PUBLIC_SETTINGS_COLUMNS = [
+  "id",
+  "brand",
+  "boutique",
+  "tagline",
+  "tagline_hi",
+  "intro",
+  "intro_hi",
+  "about_body",
+  "about_body_hi",
+  "about_pillars",
+  "whatsapp",
+  "phone",
+  "email",
+  "address",
+  "city",
+  "founded",
+  "map_embed_url",
+  "socials",
+  "services",
+  "process_steps",
+  "hero_marquee",
+  "instagram_embed",
+  "default_language",
+  "updated_at",
+  "boutique_hi",
+  "founding_year",
+  "students_taught",
+  "outfits_delivered",
+  "express_delivery_hours",
+  "phone_primary",
+  "phone_secondary",
+  "address_line",
+  "pincode",
+  "studio_hours",
+  "closed_days",
+  "whatsapp_number",
+  "founded_hi",
+  "google_reviews_url",
+  "google_rating",
+  "google_review_count",
+  "geo_lat",
+  "geo_lng"
+].join(",");
+export const PUBLIC_SETTINGS_CHROME_SELECT = PUBLIC_SETTINGS_COLUMNS +
+  ",boutique_nav:pages->shop->boutiqueNav,cta_boxes:pages->ctaBoxes";
+export const PUBLIC_COURSE_LIST_SELECT = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon,updated_at";
+
+// These keys are rendered publicly. customPages is excluded because it may
+// contain unpublished draft entries alongside published pages.
+const PUBLIC_PAGE_FRAGMENT_KEYS = new Set([
+  "about",
+  "home",
+  "contact",
+  "shop",
+  "courses",
+  "portfolio",
+  "lookbook",
+  "nri",
+  "faq",
+  "ladiesTailor",
+  "boutiqueBoringRoad",
+  "ctaBoxes",
+  "homePopup",
+  "boutiqueStitching",
+  "boutiqueBlouse",
+  "boutiqueLehenga",
+  "boutiqueSuit",
+  "boutiqueGown",
+  "boutiqueBridal",
+  "boutiqueJewellery",
+  "boutiqueAccessories"
+]);
+
+const FORBIDDEN_CACHE_CONTROL = /(?:^|[,;\s])(?:private|no-store|no-cache)\b/i;
+
+function isApprovedPageProjection(selection) {
+  const fragments = selection.split(",");
+  if (!fragments.length || fragments.length > PUBLIC_PAGE_FRAGMENT_KEYS.size) return false;
+  const keys = new Set();
+  for (const [index, fragment] of fragments.entries()) {
+    const match = /^page(\d+):pages->([A-Za-z][A-Za-z0-9]*)$/.exec(fragment);
+    if (!match || Number(match[1]) !== index ||
+        !PUBLIC_PAGE_FRAGMENT_KEYS.has(match[2]) || keys.has(match[2])) return false;
+    keys.add(match[2]);
+  }
+  return true;
+}
 
 export function isPublicDataCacheRequest(request, supabaseUrl, anonKey) {
   if (request.method !== "GET" || request.headers.has("cookie") || request.headers.has("range")) return false;
@@ -13,21 +100,21 @@ export function isPublicDataCacheRequest(request, supabaseUrl, anonKey) {
   } catch {
     return false;
   }
-  const authorization = request.headers.get("authorization");
-  const apiKey = request.headers.get("apikey");
-  if (authorization !== "Bearer " + anonKey || apiKey !== anonKey) return false;
+  if (request.headers.get("authorization") !== "Bearer " + anonKey ||
+      request.headers.get("apikey") !== anonKey) return false;
+  if (url.searchParams.getAll("select").length !== 1) return false;
   const selection = url.searchParams.get("select");
-  if (!selection || selection === "*" || /(?:^|,)\s*(?:pages|[a-zA-Z_][\w]*:pages)(?:,|$)/.test(selection)) return false;
   if (url.pathname === "/rest/v1/settings") {
-    return url.searchParams.get("id") === "eq.1";
+    return url.searchParams.getAll("id").length === 1 &&
+      url.searchParams.get("id") === "eq.1" &&
+      (selection === PUBLIC_SETTINGS_CHROME_SELECT || isApprovedPageProjection(selection));
   }
   if (url.pathname === "/rest/v1/courses") {
-    return url.searchParams.get("published") === "eq.true";
+    return url.searchParams.getAll("published").length === 1 &&
+      url.searchParams.get("published") === "eq.true" &&
+      (selection === "is_addon" || selection === PUBLIC_COURSE_LIST_SELECT);
   }
-  if (url.pathname === "/rest/v1/batches") {
-    return url.searchParams.get("is_active") === "eq.true" &&
-      selection === "start_date,seats_left,seats_total,course_id";
-  }
+  // Seat counts must remain live; batch queries never enter the public cache.
   return false;
 }
 
