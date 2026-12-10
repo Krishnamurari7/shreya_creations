@@ -1,6 +1,7 @@
 export const PUBLIC_DATA_CACHE_TTL_MS = 10 * 60 * 1000;
 export const PUBLIC_DATA_CACHE_MAX_BYTES = 512 * 1024;
 export const PUBLIC_DATA_CACHE_VERSION_KEY = "site-public-data-cache/v1/generation";
+export const PUBLIC_DATA_CACHE_DATA_PREFIX = "site-public-data-cache/v1/data/";
 
 export const PUBLIC_SETTINGS_COLUMNS = [
   "id",
