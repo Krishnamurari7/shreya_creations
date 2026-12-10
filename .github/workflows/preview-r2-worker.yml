@@ -1,0 +1,36 @@
+name: Preview private R2 Worker without production deployment
+
+on:
+  push:
+    branches: [codex/r2-cutover-dec9]
+    paths: [.github/workflows/preview-r2-worker.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run build:opennext
+      - name: Run ephemeral Cloudflare remote preview
+        shell: bash
+        run: |
+          npx wrangler dev --remote --ip 127.0.0.1 --port 8787 > /tmp/r2-worker-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          if ! node scripts/verify-r2-worker-preview.mjs; then
+            tail -n 80 /tmp/r2-worker-preview.log
+            exit 1
+          fi
