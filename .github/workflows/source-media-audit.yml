@@ -17,4 +17,4 @@ jobs:
       - name: List source references to Supabase public media
         shell: bash
         run: |
-          rg -n -F 'supabase.co/storage/v1/object/public/media' src --glob '!*.json' || true
+          grep -RInF 'supabase.co/storage/v1/object/public/media' src --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' || true
