@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PUBLIC_SETTINGS_CHROME_SELECT } from "../src/lib/supabase/public-response-cache-policy.mjs";
 import {
   fetchCachedPublicResponse,
   invalidateCachedPublicResponses,
@@ -7,7 +8,7 @@ import {
 
 const origin = "https://example.supabase.co";
 const anonKey = "sb_publishable_test";
-const url = origin + "/rest/v1/settings?select=id%2Cbrand&id=eq.1";
+const url = origin + "/rest/v1/settings?select=" + encodeURIComponent(PUBLIC_SETTINGS_CHROME_SELECT) + "&id=eq.1";
 const headers = { apikey: anonKey, Authorization: "Bearer " + anonKey };
 
 function fakeBucket() {
