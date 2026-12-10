@@ -1,0 +1,72 @@
+name: Read-only production observability audit
+
+on:
+  push:
+    branches: [codex/r2-observability-audit]
+    paths: [.github/workflows/r2-observability-audit.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Query Cloudflare production deployment and aggregated Worker errors
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          root = f"https://api.cloudflare.com/client/v4/accounts/{account}"
+          headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
+          def call(path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(root + path, data=data, headers=headers, method="GET" if data is None else "POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  try: body = json.load(error)
+                  except Exception: body = {}
+                  return error.code, body
+          status, data = call("/workers/scripts/shreyacreations/deployments")
+          result = data.get("result", {})
+          if isinstance(result, dict):
+              deployments = result.get("deployments", [])
+          elif isinstance(result, list):
+              deployments = result
+          else:
+              deployments = []
+          print("Deployment API HTTP:", status)
+          print("Recent deployment:", json.dumps([{"id": d.get("id"), "created_on": d.get("created_on"), "versions": d.get("versions")} for d in deployments[:1]]))
+          if status != 200:
+              print("Deployment API error codes:", [e.get("code") for e in data.get("errors", [])])
+          now = int(time.time() * 1000)
+          payload = {
+              "view": "calculations",
+              "ignoreSeries": True,
+              "dry": True,
+              "timeframe": {"from": now - 2 * 3600 * 1000, "to": now},
+              "parameters": {
+                  "calculations": [{"operator": "count", "alias": "requests"}],
+                  "datasets": ["cloudflare-workers"],
+                  "filters": [{"key": "$metadata.service", "operation": "eq", "type": "string", "value": "shreyacreations"}],
+                  "groupBys": [{"type": "number", "value": "$metadata.statusCode"}],
+                  "limit": 25
+              }
+          }
+          status, data = call("/workers/observability/telemetry/query", payload)
+          print("Observability API HTTP:", status)
+          if status == 200:
+              result = data.get("result", {})
+              print("Aggregated status counts:", json.dumps(result.get("calculations", []))[:5000])
+          else:
+              print("Observability API error codes:", [e.get("code") for e in data.get("errors", [])])
+              print("Observability API errors:", [str(e.get("message", ""))[:250] for e in data.get("errors", [])])
+          PY
