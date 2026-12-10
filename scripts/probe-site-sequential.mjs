@@ -1,6 +1,15 @@
 const site = "https://shreyacreation.com";
 const agent = "Mozilla/5.0 (compatible; ShreyaCreationSequentialVerification/1.0)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+for (const path of ["/register", "/courses/boutique-master-commando-2027"]) {
+  const response = await fetch(site + path, {
+    headers: { "User-Agent": agent, Accept: "text/html" },
+    signal: AbortSignal.timeout(25000),
+  });
+  await response.arrayBuffer();
+  console.log(JSON.stringify({ probe: path, status: response.status, cfRay: response.headers.get("cf-ray"), cacheControl: response.headers.get("cache-control"), vary: response.headers.get("vary"), setCookie: Boolean(response.headers.get("set-cookie")), contentType: response.headers.get("content-type"), serverTiming: response.headers.get("server-timing") }));
+  await sleep(350);
+}
 const sitemapResponse = await fetch(site + "/sitemap.xml", {
   headers: { "User-Agent": agent },
   signal: AbortSignal.timeout(20000),
