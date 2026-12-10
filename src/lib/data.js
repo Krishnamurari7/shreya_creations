@@ -246,7 +246,7 @@ const PUBLIC_SETTINGS_COLUMNS = [
   "geo_lat", "geo_lng",
 ].join(",");
 
-const getSiteChromeCached = unstable_cache(async () => {
+const getSiteChromePublic = async () => {
   if (!isSupabaseConfigured()) {
     return buildSITE(
       { ...seed.SITE, pages: mergePageDefaults(), aboutPillars: normalizePillars() },
@@ -291,9 +291,9 @@ const getSiteChromeCached = unstable_cache(async () => {
       facebook: normalized.socials?.facebook?.trim() || seed.SITE.socials.facebook,
     },
   }, { coursesCount });
-}, ["site-chrome-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+};
 
-const getSiteChromeForRequest = cache(() => getSiteChromeCached());
+const getSiteChromeForRequest = cache(() => getSiteChromePublic());
 
 export async function getSiteChromeSettings() {
   try {
@@ -304,7 +304,7 @@ export async function getSiteChromeSettings() {
   }
 }
 
-const getPageFragmentsCached = unstable_cache(async (keyString) => {
+const getPageFragmentsPublic = async (keyString) => {
   if (!isSupabaseConfigured()) return {};
   const keys = keyString.split(",").filter(Boolean);
   if (!keys.length) return {};
@@ -314,13 +314,13 @@ const getPageFragmentsCached = unstable_cache(async (keyString) => {
   const { data, error } = await supabase.from("settings").select(select).eq("id", 1).maybeSingle();
   if (error) throw error;
   return Object.fromEntries(keys.map((key, index) => [key, data?.[`page${index}`]]));
-}, ["site-page-fragments-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+};
 
 const getSiteForPagesForRequest = cache(async (keyString) => {
   const site = await getSiteChromeSettings();
   if (!keyString) return site;
   try {
-    const fragments = await getPageFragmentsCached(keyString);
+    const fragments = await getPageFragmentsPublic(keyString);
     const keys = keyString.split(",").filter(Boolean);
     return { ...site, pages: { ...site.pages, ...mergePageDefaultsForKeys(fragments, keys) } };
   } catch {
@@ -375,14 +375,9 @@ async function fetchProductBySlug(slug) {
   }
 }
 
-const getPublishedCoursesCached = unstable_cache(
-  async () => fetchCourses(false),
-  // v2: do not permanently cache silent seed fallbacks from transient DB errors
-  ["courses-published-v2"],
-  { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
-);
+const getPublishedCoursesPublic = () => fetchCourses(false);
 
-const getPublishedCoursesForRequest = cache(() => getPublishedCoursesCached());
+const getPublishedCoursesForRequest = cache(() => getPublishedCoursesPublic());
 
 export async function getCourses({ includeUnpublished = false } = {}) {
   if (includeUnpublished) return fetchCourses(includeUnpublished);
@@ -644,7 +639,7 @@ export async function getAdminCounts() {
 /*
  * These readers contain only published, anonymous content. Keep private/admin,
  * admissions, checkout and authenticated student queries outside this cache.
- * R2 incremental cache persists these entries across Cloudflare Worker isolates.
+ * These remaining Next caches retain their existing revalidation behavior.
  */
 const publicDataCacheOptions = { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE };
 const productBySlugCached = unstable_cache(fetchProductBySlug, ["product-by-slug-v1"], publicDataCacheOptions);
@@ -656,7 +651,6 @@ const faqsCached = unstable_cache(fetchFaqs, ["faqs-public-v1"], publicDataCache
 const policyPageCached = unstable_cache(fetchPolicyPage, ["policy-page-public-v1"], publicDataCacheOptions);
 const lookbookPostsCached = unstable_cache(fetchLookbookPosts, ["lookbook-posts-public-v1"], publicDataCacheOptions);
 const lookbookPostBySlugCached = unstable_cache(fetchLookbookPostBySlug, ["lookbook-post-by-slug-v1"], publicDataCacheOptions);
-const nextBatchCached = unstable_cache(fetchNextBatch, ["next-batch-public-v1"], publicDataCacheOptions);
 
 export const getProductBySlug = cache((slug) => productBySlugCached(slug));
 export const getCourseBySlug = cache((slug) => courseBySlugCached(slug));
@@ -667,6 +661,6 @@ export const getFaqs = cache(() => faqsCached());
 export const getPolicyPage = cache((slug) => policyPageCached(slug));
 export const getLookbookPosts = cache(() => lookbookPostsCached());
 export const getLookbookPostBySlug = cache((slug) => lookbookPostBySlugCached(slug));
-export const getNextBatch = cache(() => nextBatchCached());
+export const getNextBatch = cache(() => fetchNextBatch());
 
 export { seed };
