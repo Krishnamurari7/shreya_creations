@@ -3,6 +3,13 @@ import { missingR2ObjectResponse } from "@/lib/r2-media-fallback.mjs";
 
 export const dynamic = "force-dynamic";
 
+function validParts(parts) {
+  return Array.isArray(parts) && parts.length > 0 && parts.every((part) =>
+    typeof part === "string" && part.length > 0 && part !== "." && part !== ".." &&
+    !part.includes("\\") && !/[\x00-\x1f]/.test(part)
+  );
+}
+
 function objectHeaders(object, parts, length) {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
