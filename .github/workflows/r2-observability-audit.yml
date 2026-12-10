@@ -1,4 +1,5 @@
 name: Read-only production observability audit
+# Post-deploy API access recheck 2026-12-10
 
 on:
   push:
