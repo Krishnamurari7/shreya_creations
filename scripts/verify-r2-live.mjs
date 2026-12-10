@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const base = "https://shreyacreation.com";
 const marker = "r2-private-cutover-2026-12-10";
 const failures = [];
-const checked = { pages: 0, image: 0, video: 0, pdf: 0, forms: 0, adminGates: 0 };
+const checked = { pages: 0, image: 0, video: 0, pdf: 0, fallback: 0, forms: 0, adminGates: 0 };
 const statuses = [];
 async function request(path, init = {}) {
   return fetch(base + path, {
@@ -48,6 +48,10 @@ await check("/r2-media/home-hero/1796029772060-59ctqn.mp4", { headers: { Range: 
   (r) => r.status === 206 && r.headers.get("content-type")?.includes("video/mp4"), "video");
 await check("/r2-media/pdfs/1788539423171-9esnlq-Lehnga-Design-Booklet-By-Shreya-Creation-New-2026-1.pdf",
   { method: "HEAD" }, (r) => r.status === 200 && r.headers.get("content-type")?.includes("application/pdf"), "pdf");
+const missingPath = "/r2-media/__r2_probe__/missing-" + Date.now() + ".webp";
+await check(missingPath, {}, (r) => r.status === 307 &&
+  r.headers.get("cache-control") === "private, no-store" &&
+  r.headers.get("location")?.endsWith(missingPath.slice("/r2-media/".length)), "fallback");
 const register = await check("/register", { headers: { Accept: "text/html" } },
   (r) => r.status === 200 && r.headers.get("content-type")?.includes("text/html"), "forms");
 if (register) {
@@ -60,6 +64,8 @@ if (register) {
 await check("/api/registrations", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
   (r) => r.status >= 400 && r.status < 500, "forms");
 await check("/admin/employer-staff-requests", {}, (r) => [301,302,303,307,308,401,403].includes(r.status), "adminGates");
+await check("/api/admin/revalidate", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+  (r) => [301,302,303,307,308,401,403].includes(r.status), "adminGates");
 await check("/api/admin/mirror-media", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
   (r) => [301,302,303,307,308,401,403].includes(r.status), "adminGates");
 

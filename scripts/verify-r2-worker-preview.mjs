@@ -42,4 +42,17 @@ const pdf = await checkedFetch(`${base}/r2-media/pdfs/1788539423171-9esnlq-Lehng
 if (!pdf.headers.get("content-type")?.includes("application/pdf")) {
   throw new Error("R2 Worker PDF content type missing");
 }
-console.log(JSON.stringify({ result: "verified", r2ImageBytes: copy.length, r2ImageSha256: sha256(copy), imageRangeStatus: range.status, videoRangeStatus: video.status, pdfStatus: pdf.status }));
+const missingPath = "/r2-media/__r2_probe__/missing-" + Date.now() + ".webp";
+const expectedLocation = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/" +
+  missingPath.slice("/r2-media/".length);
+for (const method of ["GET", "HEAD"]) {
+  const missing = await fetch(base + missingPath, {
+    method, redirect: "manual", signal: AbortSignal.timeout(30000),
+  });
+  if (missing.status !== 307 ||
+      missing.headers.get("cache-control") !== "private, no-store" ||
+      missing.headers.get("location") !== expectedLocation) {
+    throw new Error("Missing R2 fallback incorrect for " + method + ": HTTP " + missing.status);
+  }
+}
+console.log(JSON.stringify({ result: "verified", fallbackStatus: 307, r2ImageBytes: copy.length, r2ImageSha256: sha256(copy), imageRangeStatus: range.status, videoRangeStatus: video.status, pdfStatus: pdf.status }));
