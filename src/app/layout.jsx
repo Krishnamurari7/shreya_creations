@@ -1,6 +1,6 @@
 import "./globals.css";
 import { latinFontVariables } from "@/lib/fonts";
-import { MEDIA } from "@/lib/media";
+import { MEDIA, resolveMediaSrc } from "@/lib/media";
 import { BG_ATMOSPHERE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
@@ -69,8 +69,8 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: MEDIA.slider3,
-        secureUrl: MEDIA.slider1,
+        url: resolveMediaSrc(MEDIA.slider3),
+        secureUrl: resolveMediaSrc(MEDIA.slider1),
         alt: "Best Boutique in Patna",
         type: "image/webp",
       },
@@ -80,7 +80,7 @@ export const metadata = {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: [MEDIA.slider3],
+    images: [resolveMediaSrc(MEDIA.slider3)],
   },
   ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
     ? {
