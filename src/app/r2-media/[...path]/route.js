@@ -1,25 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { missingR2ObjectResponse } from "@/lib/r2-media-fallback.mjs";
 
 export const dynamic = "force-dynamic";
-
-const SOURCE = "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/";
-
-function validParts(parts) {
-  return Array.isArray(parts) && parts.length > 0 && parts.every((part) =>
-    typeof part === "string" && part.length > 0 && part !== "." && part !== ".." &&
-    !part.includes("\\") && !/[\x00-\x1f]/.test(part)
-  );
-}
-
-function sourceUrl(parts) {
-  return SOURCE + parts.map(encodeURIComponent).join("/");
-}
-
-function missingCopy(parts) {
-  const response = Response.redirect(sourceUrl(parts), 307);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function objectHeaders(object, parts, length) {
   const headers = new Headers();
@@ -53,9 +35,9 @@ async function handle(request, context, headOnly) {
   try {
     bucket = getCloudflareContext().env.NEXT_INC_CACHE_R2_BUCKET;
   } catch {
-    return missingCopy(parts);
+    return missingR2ObjectResponse(parts);
   }
-  if (!bucket) return missingCopy(parts);
+  if (!bucket) return missingR2ObjectResponse(parts);
   const key = `media/${parts.join("/")}`;
   let object;
   try {
@@ -70,7 +52,7 @@ async function handle(request, context, headOnly) {
     }
     throw error;
   }
-  if (!object) return missingCopy(parts);
+  if (!object) return missingR2ObjectResponse(parts);
   const range = !headOnly && object.range && (
     object.range.offset > 0 || object.range.length < object.size
   ) ? object.range : null;

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  anonymousPublicRequest, isCacheableHtmlResponse, isPublicHtmlRequest, publicCacheKey,
+  anonymousPublicRequest, isCacheableHtmlResponse, isPublicHtmlRequest,
+  isAdminRevalidationSuccess, publicCacheKey,
 } from "../src/lib/public-html-cache-policy.mjs";
 
 const req = (path, headers = {}, method = "GET") =>
@@ -46,4 +47,38 @@ test("only successful HTML without auth headers may be stored", () => {
   assert.equal(isCacheableHtmlResponse(new Response("no", { status: 503, headers: { "Content-Type": "text/html" } })), false);
   assert.equal(isCacheableHtmlResponse(new Response("ok", { headers: { "Content-Type": "text/html", "Set-Cookie": "session=x" } })), false);
   assert.equal(isCacheableHtmlResponse(new Response("{}", { headers: { "Content-Type": "application/json" } })), false);
+});
+
+test("private, no-store and sensitive variants never enter shared cache", () => {
+  const html = { "Content-Type": "text/html" };
+  for (const [name, value] of [
+    ["Cache-Control", "private, no-store, max-age=0"],
+    ["Cache-Control", "public, s-maxage=300, no-store"],
+    ["Cache-Control", "PRIVATE"],
+    ["Cache-Control", "no-cache"],
+    ["CDN-Cache-Control", "no-store"],
+    ["Cloudflare-CDN-Cache-Control", "private"],
+    ["Surrogate-Control", "no-store"],
+    ["Pragma", "no-cache"],
+    ["Vary", "Cookie"],
+    ["Vary", "Authorization"],
+    ["Vary", "*"],
+  ]) {
+    assert.equal(isCacheableHtmlResponse(new Response("ok", {
+      headers: { ...html, [name]: value },
+    })), false, name + ": " + value);
+  }
+  assert.equal(isCacheableHtmlResponse(new Response("ok", {
+    headers: { ...html, "Cache-Control": "public, max-age=0, s-maxage=300" },
+  })), true);
+});
+
+test("admin cache purge requires successful revalidation route", () => {
+  const request = req("/api/admin/revalidate", {}, "POST");
+  assert.equal(isAdminRevalidationSuccess(request, new Response("ok")), true);
+  for (const status of [401, 403, 404, 500]) {
+    assert.equal(isAdminRevalidationSuccess(request, new Response("no", { status })), false);
+  }
+  assert.equal(isAdminRevalidationSuccess(req("/api/admin/revalidate"), new Response("ok")), false);
+  assert.equal(isAdminRevalidationSuccess(req("/api/admin/upload", {}, "POST"), new Response("ok")), false);
 });

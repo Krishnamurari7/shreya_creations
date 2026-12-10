@@ -4,6 +4,7 @@ import {
   anonymousPublicRequest,
   isCacheableHtmlResponse,
   isPublicHtmlRequest,
+  isAdminRevalidationSuccess,
   publicCacheKey,
 } from "./src/lib/public-html-cache-policy.mjs";
 
@@ -11,7 +12,6 @@ import {
 // through the existing OpenNext handler without any response changes.
 export default {
   async fetch(request, env, ctx) {
-    const path = new URL(request.url).pathname;
     if (isPublicHtmlRequest(request)) {
       return ctx.exports.PublicPageCache.fetch(anonymousPublicRequest(request), {
         cf: { cacheKey: publicCacheKey(request) },
@@ -21,7 +21,7 @@ export default {
     const response = await handler.fetch(request, env, ctx);
     // This route performs requireAdmin() before returning 200. Only a verified
     // admin revalidation may purge shared public HTML across all data centers.
-    if (path === "/api/admin/revalidate" && request.method === "POST" && response.ok) {
+    if (isAdminRevalidationSuccess(request, response)) {
       try {
         await ctx.exports.PublicPageCache.purgeSiteContent();
       } catch {

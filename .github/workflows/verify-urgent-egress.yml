@@ -22,7 +22,7 @@ jobs:
       - run: node --check scripts/migrate-public-media-to-r2.mjs
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
-      - run: node --test scripts/test-public-cache-policy.mjs
+      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs
       - run: npm run build
       - run: npm run build:opennext
       - run: npx wrangler deploy --dry-run --outdir .wrangler-dryrun

@@ -45,9 +45,26 @@ export function anonymousPublicRequest(request) {
   return new Request(request, { headers });
 }
 
+const SHARED_CACHE_FORBIDDEN = /(?:^|,)\s*(?:private|no-store|no-cache)\b/i;
+const SENSITIVE_VARY = /(?:^|,)\s*(?:\*|cookie|authorization|rsc)\s*(?:,|$)/i;
+
 export function isCacheableHtmlResponse(response) {
-  return response.status === 200 &&
-    /\btext\/html\b/i.test(response.headers.get("content-type") || "") &&
-    !response.headers.has("set-cookie") &&
-    !response.headers.has("www-authenticate");
+  if (response.status !== 200 ||
+      !/\btext\/html\b/i.test(response.headers.get("content-type") || "") ||
+      response.headers.has("set-cookie") ||
+      response.headers.has("www-authenticate")) return false;
+  for (const name of ["cache-control", "cdn-cache-control",
+    "cloudflare-cdn-cache-control", "surrogate-control"]) {
+    if (SHARED_CACHE_FORBIDDEN.test(response.headers.get(name) || "")) return false;
+  }
+  if (/no-cache/i.test(response.headers.get("pragma") || "") ||
+      SENSITIVE_VARY.test(response.headers.get("vary") || "")) return false;
+  return true;
+}
+
+/** The route checks requireAdmin() before its successful response can purge. */
+export function isAdminRevalidationSuccess(request, response) {
+  return request.method === "POST" &&
+    new URL(request.url).pathname === "/api/admin/revalidate" &&
+    response.status === 200;
 }
