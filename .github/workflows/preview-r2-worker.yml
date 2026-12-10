@@ -24,6 +24,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run build:opennext
+      - name: Use current Wrangler runtime for December compatibility date
+        run: npm install --no-save --no-audit --no-fund wrangler@4.172.1
       - name: Seed three checksum-verified R2 objects into local Worker test state
         shell: bash
         run: |
