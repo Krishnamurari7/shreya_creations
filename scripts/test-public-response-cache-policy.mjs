@@ -23,6 +23,7 @@ test("only selected anonymous public queries can use the R2 data cache", () => {
 test("admin, personalized, write and broad queries bypass the R2 data cache", () => {
   for (const path of [
     "/rest/v1/settings?select=*&id=eq.1",
+    "/rest/v1/settings?select=pages&id=eq.1",
     "/rest/v1/settings?select=id%2Cbrand",
     "/rest/v1/courses?select=*",
     "/rest/v1/courses?select=id%2Ctitle&published=eq.false",
@@ -32,6 +33,9 @@ test("admin, personalized, write and broad queries bypass the R2 data cache", ()
   ]) {
     assert.equal(isPublicDataCacheRequest(request(path), origin, anonKey), false, path);
   }
+  assert.equal(isPublicDataCacheRequest(request("/rest/v1/settings?select=id&id=eq.1", {
+    headers: { Authorization: "Bearer " + anonKey },
+  }), origin, anonKey), false);
   assert.equal(isPublicDataCacheRequest(request("/rest/v1/settings?select=id&id=eq.1", {
     headers: { ...headers, cookie: "sb-access-token=user-session" },
   }), origin, anonKey), false);
