@@ -56,5 +56,3 @@ export class PublicPageCache extends WorkerEntrypoint {
   }
 }
 
-// OpenNext persistent R2 cache Durable Objects are exported by the generated worker.
-export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
