@@ -1,0 +1,42 @@
+name: Verify private R2 bucket and copy three sample media files
+
+on:
+  push:
+    branches: [codex/r2-cutover-dec9]
+    paths: [.github/workflows/verify-r2-test.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-public-media-migration
+  cancel-in-progress: false
+
+jobs:
+  test-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      R2_BUCKET: shreya-media
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify credentials, bucket and disabled public access
+        run: node scripts/verify-r2-bucket.mjs
+      - name: Validate three-format sample inventory
+        run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
+      - name: Copy and SHA-256 verify WebP, video and PDF samples
+        run: node scripts/migrate-public-media-to-r2.mjs --phase=test
+      - name: Preserve checksum receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-private-test-receipt
+          path: reports/r2-migration-receipt.json
+          retention-days: 30

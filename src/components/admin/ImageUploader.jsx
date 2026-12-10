@@ -21,6 +21,7 @@ export default function ImageUploader({ value = [], onChange, multiple = true, l
       for (const file of files) {
         const result = await uploadAdminImage(file, { hero });
         next.push(result.url);
+        if (result.warning) setErr(result.warning);
       }
       onChange(multiple ? next : next[next.length - 1] || "");
     } catch (e) {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { mirrorPublicMedia } from "@/lib/supabase/mirror-r2";
 import { ADMIN_INPUT } from "@/lib/admin/formClasses";
 
 export default function VideoUploader({ value = "", onChange }) {
@@ -32,6 +33,8 @@ export default function VideoUploader({ value = "", onChange }) {
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from("media").getPublicUrl(path);
       onChange(data.publicUrl);
+      const warning = await mirrorPublicMedia([path]);
+      if (warning) setError(warning);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Video upload failed.");
     } finally {

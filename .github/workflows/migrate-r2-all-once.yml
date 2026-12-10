@@ -1,0 +1,41 @@
+name: Copy and SHA-256 verify all public media in private R2
+
+on:
+  push:
+    branches: [codex/r2-cutover-dec9]
+    paths: [.github/workflows/migrate-r2-all-once.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-public-media-migration
+  cancel-in-progress: false
+
+jobs:
+  copy-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      R2_BUCKET: shreya-media
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Recheck private bucket and credentials
+        run: node scripts/verify-r2-bucket.mjs
+      - name: Validate full manifest without network calls
+        run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
+      - name: Copy and verify all public media; preserve Supabase originals
+        run: node scripts/migrate-public-media-to-r2.mjs --phase=all
+      - name: Preserve full checksum receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-private-full-receipt
+          path: reports/r2-migration-receipt.json
+          retention-days: 30

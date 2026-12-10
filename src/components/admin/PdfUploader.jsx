@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { mirrorPublicMedia } from "@/lib/supabase/mirror-r2";
 import { ADMIN_LABEL, ADMIN_MUTED } from "@/lib/admin/formClasses";
 import { BTN_SECONDARY } from "@/lib/ui";
 
@@ -63,6 +64,8 @@ export default function PdfUploader({ value = "", onChange, label = "PDF", hint 
       if (error) throw error;
       const { data } = supabase.storage.from("media").getPublicUrl(path);
       onChange(data.publicUrl || "");
+      const warning = await mirrorPublicMedia([path]);
+      if (warning) setErr(warning);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     } finally {

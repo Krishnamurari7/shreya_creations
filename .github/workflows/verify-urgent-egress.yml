@@ -2,7 +2,7 @@ name: Verify urgent public egress changes
 
 on:
   push:
-    branches: [codex/urgent-egress-dec9, codex/public-render-cpu-dec9]
+    branches: [codex/urgent-egress-dec9, codex/r2-cutover-dec9]
   workflow_dispatch:
 
 permissions:
@@ -22,5 +22,12 @@ jobs:
       - run: node --check scripts/migrate-public-media-to-r2.mjs
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=test
       - run: node scripts/migrate-public-media-to-r2.mjs --dry-run --phase=all
-      - run: npm run build
+      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs
+      - name: Record existing production auth/form status without blocking branch build
+        continue-on-error: true
+        run: node scripts/verify-premerge-boundaries.mjs
+      - name: Build Next.js with one retry for intermittent Google font fetch
+        shell: bash
+        run: npm run build || { sleep 12; npm run build; }
       - run: npm run build:opennext
+      - run: npx wrangler deploy --dry-run --outdir .wrangler-dryrun

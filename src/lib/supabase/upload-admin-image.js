@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { mirrorPublicMedia } from "@/lib/supabase/mirror-r2";
 import { prepareImageVariants, VERSIONED_MEDIA_CACHE_CONTROL } from "@/lib/supabase/client-image-variants";
 
 const IMAGE_TYPES = {
@@ -64,11 +65,13 @@ export async function uploadAdminImage(file, { folder = "uploads", altEn = "", a
     ...(await imageDimensions(variants.full)),
   });
 
+  const mirrorWarning = await mirrorPublicMedia(uploaded);
+
   return {
     path,
     url: data.publicUrl,
     mediumUrl: supabase.storage.from("media").getPublicUrl(`${basePath}-medium.webp`).data.publicUrl,
     thumbnailUrl: supabase.storage.from("media").getPublicUrl(`${basePath}-thumb.webp`).data.publicUrl,
-    warning: libraryError ? "Image uploaded, but its Media Library record could not be saved." : "",
+    warning: [libraryError ? "Image uploaded, but its Media Library record could not be saved." : "", mirrorWarning].filter(Boolean).join(" "),
   };
 }
