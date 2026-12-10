@@ -1,5 +1,6 @@
 import { getSiteUrl } from "@/lib/siteUrl";
 import { LOGO_SRC } from "@/lib/brand";
+import { resolveMediaSrc } from "@/lib/media";
 import {
   DEFAULT_FOUNDING_YEAR,
   DEFAULT_CITY,
@@ -9,8 +10,9 @@ import {
 } from "@/lib/site-config";
 
 /** Direct CDN URL for LocalBusiness / Organization schema image (avoid ephemeral /_next/image URLs). */
-export const SCHEMA_BUSINESS_IMAGE =
-  "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/1783527114529-jmf764.jpeg";
+export const SCHEMA_BUSINESS_IMAGE = absoluteUrl(resolveMediaSrc(
+  "https://mvnllmfidxslxfqexkxs.supabase.co/storage/v1/object/public/media/1783527114529-jmf764.jpeg"
+));
 
 function absoluteUrl(value = "") {
   if (!value) return getSiteUrl();
