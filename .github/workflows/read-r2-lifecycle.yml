@@ -144,3 +144,49 @@ jobs:
           else:
               print("API error codes:", [item.get("code") for item in body.get("errors", [])])
           PY
+      - name: Time-bucket 503 events without URLs or user details
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime, json, os, time, urllib.error, urllib.request
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          url = f"https://api.cloudflare.com/client/v4/accounts/{account}/workers/observability/telemetry/query"
+          now = int(time.time() * 1000)
+          payload = {
+              "queryId": "r2-worker-503-event-audit",
+              "view": "events",
+              "dry": True,
+              "timeframe": {"from": now - 24 * 3600 * 1000, "to": now},
+              "parameters": {
+                  "datasets": ["cloudflare-workers"],
+                  "filters": [
+                      {"key": "$metadata.service", "operation": "eq", "type": "string", "value": "shreyacreations"},
+                      {"key": "$metadata.statusCode", "operation": "eq", "type": "number", "value": 503}
+                  ],
+                  "limit": 100
+              }
+          }
+          request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={
+              "Authorization": "Bearer " + token, "Content-Type": "application/json"
+          }, method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  status, body = response.status, json.load(response)
+          except urllib.error.HTTPError as error:
+              status, body = error.code, json.load(error)
+          print("503 events API HTTP:", status)
+          if status == 200:
+              events = ((body.get("result") or {}).get("events") or {}).get("events", [])
+              safe = []
+              for event in events:
+                  worker = event.get("$workers") or {}
+                  stamp = event.get("timestamp")
+                  utc = datetime.datetime.fromtimestamp(stamp / 1000, datetime.timezone.utc).isoformat() if isinstance(stamp, (int, float)) else None
+                  safe.append({"utc": utc, "outcome": worker.get("outcome"), "cpu_ms": worker.get("cpuTimeMs")})
+              print("503 event count:", ((body.get("result") or {}).get("events") or {}).get("count"))
+              print("503 event times/outcomes:", json.dumps(safe))
+          else:
+              print("API error codes:", [item.get("code") for item in body.get("errors", [])])
+              print("API errors:", [str(item.get("message", ""))[:200] for item in body.get("errors", [])])
+          PY
