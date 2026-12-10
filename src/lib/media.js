@@ -99,9 +99,12 @@ const LEGACY_PNG_EXT = /\.png$/i;
 /** Map legacy local paths to Supabase; leave already-remote URLs unchanged. */
 export function resolveMediaSrc(src) {
   if (!src || typeof src !== "string") return src;
-  if (OPTIMIZED_HOMEPAGE_IMAGES[src]) return OPTIMIZED_HOMEPAGE_IMAGES[src];
-  if (staticMediaMap[src]) return staticMediaMap[src];
-  if (src.includes("supabase.co/storage")) return r2MediaSrc(src);
+  // A versioned storage object is the same file with or without old cache-busting
+  // query parameters. Strip them before looking up optimized or private R2 media.
+  const publicMediaSrc = src.startsWith(`${SB_MEDIA}/`) ? src.split(/[?#]/, 1)[0] : src;
+  if (OPTIMIZED_HOMEPAGE_IMAGES[publicMediaSrc]) return OPTIMIZED_HOMEPAGE_IMAGES[publicMediaSrc];
+  if (staticMediaMap[publicMediaSrc]) return staticMediaMap[publicMediaSrc];
+  if (publicMediaSrc.includes("supabase.co/storage")) return r2MediaSrc(publicMediaSrc);
   if (LOCAL_TO_SUPABASE[src]) return r2MediaSrc(LOCAL_TO_SUPABASE[src]);
   if (src.startsWith("/") && !src.startsWith("//") && LEGACY_PNG_EXT.test(src)) {
     const webp = src.replace(LEGACY_PNG_EXT, ".webp");
