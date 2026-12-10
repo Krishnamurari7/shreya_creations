@@ -1,4 +1,4 @@
-name: Read-only R2 lifecycle audit
+name: Read-only Cloudflare lifecycle and telemetry audit
 
 on:
   push:
@@ -47,4 +47,58 @@ jobs:
               ]))
           else:
               print("API error codes:", [item.get("code") for item in body.get("errors", [])])
+          PY
+      - name: Aggregate Worker outcomes and CPU without exposing request data
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          root = f"https://api.cloudflare.com/client/v4/accounts/{account}"
+          headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
+          def post(path, payload):
+              req = urllib.request.Request(root + path, data=json.dumps(payload).encode(), headers=headers, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, json.load(error)
+          status, body = post("/workers/observability/telemetry/keys", {})
+          print("Telemetry keys API HTTP:", status)
+          if status == 200:
+              result = body.get("result") or []
+              keys = result if isinstance(result, list) else result.get("keys", [])
+              print("Relevant keys:", [item.get("key") for item in keys if any(
+                  word in str(item.get("key", "")).lower() for word in ["cpu", "exception", "outcome", "statuscode"]
+              )][:30])
+          now = int(time.time() * 1000)
+          payload = {
+              "queryId": "r2-worker-outcomes-cpu-audit",
+              "view": "calculations",
+              "ignoreSeries": True,
+              "dry": True,
+              "timeframe": {"from": now - 4 * 3600 * 1000, "to": now},
+              "parameters": {
+                  "calculations": [
+                      {"operator": "count", "alias": "requests"},
+                      {"operator": "avg", "alias": "avg_cpu_ms", "key": "$workers.cpuTimeMs", "keyType": "number"},
+                      {"operator": "p95", "alias": "p95_cpu_ms", "key": "$workers.cpuTimeMs", "keyType": "number"},
+                      {"operator": "max", "alias": "max_cpu_ms", "key": "$workers.cpuTimeMs", "keyType": "number"}
+                  ],
+                  "datasets": ["cloudflare-workers"],
+                  "filters": [{"key": "$metadata.service", "operation": "eq", "type": "string", "value": "shreyacreations"}],
+                  "groupBys": [{"type": "string", "value": "$workers.outcome"}],
+                  "limit": 20
+              }
+          }
+          status, body = post("/workers/observability/telemetry/query", payload)
+          print("CPU/outcome API HTTP:", status)
+          if status == 200:
+              result = body.get("result") or {}
+              for calculation in result.get("calculations", []):
+                  print("Calculation:", calculation.get("alias"), json.dumps(calculation.get("aggregates", []))[:5000])
+          else:
+              print("API error codes:", [item.get("code") for item in body.get("errors", [])])
+              print("API errors:", [str(item.get("message", ""))[:200] for item in body.get("errors", [])])
           PY
