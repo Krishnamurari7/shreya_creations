@@ -103,7 +103,8 @@ export default function CourseBatchesAdmin() {
     await load();
     const paths = ["/"];
     if (course?.slug) paths.push(`/courses/${course.slug}`, "/courses");
-    await revalidateSiteContent(paths);
+    const refreshed = await revalidateSiteContent(paths);
+    if (!refreshed) setError("Batch saved, but public pages did not refresh. Retry the save or contact an administrator.");
   };
 
   const remove = async (id) => {
@@ -116,7 +117,8 @@ export default function CourseBatchesAdmin() {
       return;
     }
     await load();
-    await revalidateSiteContent(["/", "/courses"]);
+    const refreshed = await revalidateSiteContent(["/", "/courses"]);
+    if (!refreshed) setError("Batch deleted, but public pages did not refresh. Retry or contact an administrator.");
   };
 
   if (!configured) {
