@@ -1,12 +1,11 @@
 import {
+  PUBLIC_DATA_CACHE_DATA_PREFIX,
   PUBLIC_DATA_CACHE_MAX_BYTES,
   PUBLIC_DATA_CACHE_TTL_MS,
   PUBLIC_DATA_CACHE_VERSION_KEY,
   isPublicDataCacheRequest,
   isPublicDataCacheResponse,
 } from "./public-response-cache-policy.mjs";
-
-const DATA_PREFIX = "site-public-data-cache/v1/data/";
 
 async function currentGeneration(bucket) {
   const object = await bucket.get(PUBLIC_DATA_CACHE_VERSION_KEY);
@@ -25,7 +24,7 @@ async function cacheObjectKey(request, generation) {
   ].join("\n");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(fingerprint));
   const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  return DATA_PREFIX + generation + "/" + hash;
+  return PUBLIC_DATA_CACHE_DATA_PREFIX + generation + "/" + hash;
 }
 
 function responseFromCachedObject(value, now) {
@@ -61,6 +60,9 @@ export async function fetchCachedPublicResponse(input, init, {
     if (cached) {
       const response = responseFromCachedObject(JSON.parse(await cached.text()), now);
       if (response) return response;
+      // The generated key is always inside the private response-cache prefix.
+      // Remove an expired or malformed entry on access; never touch media keys.
+      await bucket.delete(key);
     }
   } catch {
     // R2 is an optimization; public Supabase reads remain available.
