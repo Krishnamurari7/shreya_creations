@@ -71,3 +71,30 @@ jobs:
               print("Observability API error codes:", [e.get("code") for e in data.get("errors", [])])
               print("Observability API errors:", [str(e.get("message", ""))[:250] for e in data.get("errors", [])])
           PY
+      - name: Verify production cache headers without authentication
+        shell: bash
+        run: |
+          python - <<'PY'
+          import http.client, time
+          checks = [
+              ("GET", "/register"),
+              ("GET", "/admin/employer-staff-requests"),
+              ("HEAD", "/r2-media/site-defaults/institute.webp"),
+              ("GET", "/r2-media/__r2_probe__/missing-" + str(int(time.time())) + ".webp"),
+          ]
+          for method, path in checks:
+              conn = http.client.HTTPSConnection("shreyacreation.com", timeout=30)
+              conn.request(method, path, headers={"User-Agent": "ShreyaCreation-Cache-Header-Audit/1.0"})
+              response = conn.getresponse()
+              cache_control = response.getheader("cache-control") or ""
+              cf_cache_status = response.getheader("cf-cache-status") or ""
+              print(method, path, "HTTP", response.status, "Cache-Control", cache_control, "CF-Cache-Status", cf_cache_status)
+              if path == "/register" and ("private" not in cache_control or "no-store" not in cache_control):
+                  raise SystemExit("Registration response is missing private/no-store")
+              if "/__r2_probe__/" in path and (response.status != 307 or "private" not in cache_control or "no-store" not in cache_control):
+                  raise SystemExit("Missing-media fallback cache policy failed")
+              if path.startswith("/admin/") and cf_cache_status == "HIT":
+                  raise SystemExit("Admin response was served from public cache")
+              response.read(128)
+              conn.close()
+          PY
