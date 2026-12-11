@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { resolveMediaSrc } from "@/lib/media";
+import { r2VariantLoader } from "@/lib/r2-image-loader.mjs";
 import { cn } from "@/lib/utils";
 
 function isOptimizableSrc(src) {
@@ -53,12 +54,20 @@ export default function OptimizedImage({
     );
   }
 
+  const r2Media = resolved.startsWith("/r2-media/");
+  const hasR2Variants = r2Media && /-full\.webp(?:$|[?#])/.test(resolved);
+  const preoptimizedWebp = resolved.startsWith("/optimized-media/") && /\.webp(?:$|[?#])/.test(resolved);
   const shared = {
     src: resolved,
     alt,
     className: cn(className, imgClassName),
     sizes: sizes || (fill ? "100vw" : undefined),
     priority,
+    // Dynamic R2 routes cannot be fetched by the OpenNext image optimizer.
+    // New uploads have three verified variants; legacy R2 files and
+    // precompressed local WebP assets serve directly from their public URLs.
+    unoptimized: (r2Media && !hasR2Variants) || preoptimizedWebp,
+    ...(hasR2Variants ? { loader: r2VariantLoader } : {}),
     ...(quality != null ? { quality } : {}),
     ...(fetchPriority ? { fetchPriority } : priority ? { fetchPriority: "high" } : {}),
     style,

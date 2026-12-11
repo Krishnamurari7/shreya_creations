@@ -86,7 +86,7 @@ export default function ShopBrowser({ products, whatsapp, initialCategory = "" }
         <div className="shop-grid grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
           {filtered.map((p, i) => (
             <div key={p.id} className={cn(REVEAL, "w-full", "h-full")} style={staggerDelay(i, 60)}>
-              <ProductCard product={p} variant="boutique" whatsapp={whatsapp} />
+              <ProductCard product={p} variant="boutique" whatsapp={whatsapp} prefetch={i < 4} />
             </div>
           ))}
         </div>
