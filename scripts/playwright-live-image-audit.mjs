@@ -31,10 +31,21 @@ const contexts = {
   }),
 };
 const results = [];
+for (const context of Object.values(contexts)) {
+  await context.addInitScript(() => {
+    window.__auditLcpMs = null;
+    try {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) window.__auditLcpMs = entry.startTime;
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    } catch {}
+  });
+}
 
 async function inspect(context, pagePath, mode, takeScreenshot = false) {
   const page = await context.newPage();
   const networkFailures = [];
+  const staticFailures = [];
   const rsc = [];
   page.on("response", (response) => {
     const url = response.url();
@@ -42,6 +53,7 @@ async function inspect(context, pagePath, mode, takeScreenshot = false) {
     if (url.includes("_rsc=") || response.request().headers()["rsc"] === "1") {
       rsc.push({ status, url: new URL(url).pathname });
     }
+    if (status >= 400 && /\/_next\/static\//.test(url)) staticFailures.push({ status, url });
     if (status >= 400 && (response.request().resourceType() === "image" ||
         /\/(?:_next\/image|r2-media|optimized-media)\//.test(url))) {
       networkFailures.push({ status, url });
@@ -111,6 +123,7 @@ async function inspect(context, pagePath, mode, takeScreenshot = false) {
       loadMs: nav?.loadEventEnd ?? null,
       mediaTransferBytes: media.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
       mediaResources: media.length,
+      lcpMs: window.__auditLcpMs,
       title: document.title,
       h1: document.querySelector("h1")?.textContent?.trim().slice(0, 120) ?? null,
     };
@@ -124,7 +137,7 @@ async function inspect(context, pagePath, mode, takeScreenshot = false) {
   await page.close();
   return {
     mode, path: pagePath, status, elapsedMs, navigationError,
-    ...rendered, networkFailures: networkFailures.slice(0, 30), rscCount: rsc.length,
+    ...rendered, networkFailures: networkFailures.slice(0, 30), staticFailures: staticFailures.slice(0, 30), rscCount: rsc.length,
   };
 }
 
@@ -209,6 +222,9 @@ const summary = {
   medianHtmlResponseMs: percentile(results.map((row) => row.navResponseEndMs), 0.5),
   p95HtmlResponseMs: percentile(results.map((row) => row.navResponseEndMs), 0.95),
   measuredMediaTransferBytes: results.reduce((sum, row) => sum + (row.mediaTransferBytes || 0), 0),
+  medianLcpMs: percentile(results.map((row) => row.lcpMs), 0.5),
+  p95LcpMs: percentile(results.map((row) => row.lcpMs), 0.95),
+  pagesWithStaticAssetFailures: results.filter((row) => row.staticFailures?.length).length,
   navigationTransitions,
 };
 await fs.writeFile(path.join(OUT, "results.json"), JSON.stringify({ summary, results }, null, 2));
