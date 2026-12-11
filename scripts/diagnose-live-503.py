@@ -43,9 +43,15 @@ def query(name, start, end, status=None):
 for name, (start, end) in windows.items():
     total, all_events = query(name, start, end)
     print("WINDOW", json.dumps({"window": name, "from": start, "to": end, "total_worker_events": total, "returned": len(all_events)}))
-    for status in (404, 500, 503):
+    for status in (400, 404, 500, 503):
         count, events = query(name, start, end, status)
         print("STATUS", json.dumps({"window": name, "status": status, "count": count, "returned": len(events)}))
+        if status == 400:
+            paths400 = Counter()
+            for event in events:
+                request = ((event.get("$workers") or {}).get("event") or {}).get("request") or {}
+                paths400[urlsplit(request.get("url") or "").path or request.get("path") or "/"] += 1
+            print("HTTP_400_PATHS", json.dumps({"window": name, "paths": paths400.most_common(20)}))
         if status == 503:
             for event in events[:40]:
                 worker = event.get("$workers") or {}
