@@ -23,13 +23,18 @@ try {
     { mode: "mobile", path: "/courses/basic-boutique-course", viewport: { width: 390, height: 844 } },
     { mode: "mobile", path: "/courses", viewport: { width: 390, height: 844 } },
     { mode: "desktop", path: "/shop", viewport: { width: 1365, height: 768 } },
+    { mode: "desktop", path: "/portfolio", viewport: { width: 1365, height: 768 } },
   ];
   await fs.mkdir("audit-artifacts/local-hotfix", { recursive: true });
   for (const item of cases) {
     const context = await browser.newContext({ viewport: item.viewport, deviceScaleFactor: item.mode === "mobile" ? 2 : 1 });
     const page = await context.newPage();
     const imageErrors = [];
+    const rscRequests = [];
     page.on("response", (response) => {
+      if (response.url().includes("_rsc=") || response.request().headers()["rsc"] === "1") {
+        rscRequests.push({ path: new URL(response.url()).pathname, status: response.status() });
+      }
       if (response.request().resourceType() === "image" && response.status() >= 400) {
         imageErrors.push({ status: response.status(), path: new URL(response.url()).pathname });
       }
@@ -73,6 +78,7 @@ try {
       optimizedWebp: optimizedWebp.length,
       loadedOptimizedWebp: optimizedWebp.filter((img) => img.complete && img.naturalWidth > 0).length,
       optimizerWebp: optimizerWebp.length, imageErrors,
+      rscCount: rscRequests.length, rscPaths: rscRequests.slice(0, 30),
     };
     results.push(row);
     await page.screenshot({ path: "audit-artifacts/local-hotfix/" + item.mode + "-" + item.path.replaceAll("/", "-") + ".png" });
