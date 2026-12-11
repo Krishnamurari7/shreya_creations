@@ -1,0 +1,51 @@
+name: Verify urgent R2 hotfix after production deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/urgent-post-deploy.yml
+      - src/components/OptimizedImage.jsx
+
+permissions:
+  contents: read
+
+jobs:
+  production-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --check scripts/wait-urgent-hotfix-live.mjs
+      - name: Wait for the new production Worker and direct R2 HTML
+        run: node scripts/wait-urgent-hotfix-live.mjs
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Rapid mobile and desktop media smoke test
+        env:
+          PREVIEW_ORIGIN: https://shreyacreation.com
+        run: node scripts/playwright-worker-preview.mjs
+      - name: Registration and anonymous admin authorization boundaries
+        run: node scripts/verify-premerge-boundaries.mjs
+      - name: Render all sitemap pages and measure LCP, images, navigation and RSC
+        run: node scripts/playwright-live-image-audit.mjs
+      - name: Query post-deploy Worker HTTP errors and CPU
+        if: always()
+        run: |
+          if [ -f audit-artifacts/post-deploy/deployment.json ]; then
+            python scripts/audit-post-deploy-worker.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urgent-r2-post-deploy-evidence
+          path: audit-artifacts
+          if-no-files-found: ignore
