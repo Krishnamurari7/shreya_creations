@@ -5,6 +5,8 @@ on:
     branches: [codex/urgent-r2-image-nav-hotfix]
     paths:
       - src/components/OptimizedImage.jsx
+      - src/lib/r2-image-loader.mjs
+      - scripts/test-r2-image-loader.mjs
       - src/app/courses/boutique-master-commando-2027/page.jsx
       - src/components/CourseCard.jsx
       - src/components/ProductCard.jsx
@@ -28,6 +30,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/test-r2-image-loader.mjs
       - run: npm run build:opennext
       - run: node scripts/verify-urgent-r2-render.mjs
       - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
