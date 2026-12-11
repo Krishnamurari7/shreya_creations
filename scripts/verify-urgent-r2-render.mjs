@@ -28,15 +28,16 @@ try {
     const response = await fetch(origin + path, { signal: AbortSignal.timeout(30000) });
     const html = await response.text();
     if (response.status !== 200) throw new Error(path + " returned HTTP " + response.status);
-    if (/_next\/image\?url=%2Fr2-media%2F/i.test(html)) {
-      throw new Error(path + " still emits broken Next optimizer URLs for R2 media");
+    if (/_next\/image\?url=%2F(?:r2-media|optimized-media)%2F/i.test(html)) {
+      throw new Error(path + " still emits broken Next optimizer URLs for prepared media");
     }
     const imageTags = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
     const directR2 = imageTags.filter((tag) => tag.includes("/r2-media/"));
     r2Images += directR2.length;
+    const directWebp = imageTags.filter((tag) => tag.includes("/optimized-media/"));
     console.log("LOCAL_RENDER", JSON.stringify({
       path, status: response.status, imageTags: imageTags.length,
-      directR2Images: directR2.length,
+      directR2Images: directR2.length, directPreparedWebp: directWebp.length,
       responsiveR2: directR2.filter((tag) => /(?:srcSet|srcset)=/.test(tag)).length,
     }));
   }
