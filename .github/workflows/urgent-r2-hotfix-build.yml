@@ -5,6 +5,7 @@ on:
     branches: [codex/urgent-r2-image-nav-hotfix]
     paths:
       - src/components/OptimizedImage.jsx
+      - src/app/courses/boutique-master-commando-2027/page.jsx
       - scripts/verify-urgent-r2-render.mjs
       - .github/workflows/urgent-r2-hotfix-build.yml
 
