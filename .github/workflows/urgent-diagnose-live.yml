@@ -1,0 +1,20 @@
+name: Diagnose urgent hotfix HTTP errors without deployment
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths: [.github/workflows/urgent-diagnose-live.yml, scripts/diagnose-live-503.py]
+
+permissions:
+  contents: read
+
+jobs:
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/diagnose-live-503.py
