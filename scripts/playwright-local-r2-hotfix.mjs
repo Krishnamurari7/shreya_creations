@@ -63,17 +63,22 @@ try {
     const r2 = images.filter((img) => img.src.includes("/r2-media/"));
     const brokenR2 = r2.filter((img) => img.naturalWidth === 0 || !img.complete);
     const optimizerR2 = images.filter((img) => img.src.includes("/_next/image?url=%2Fr2-media"));
+    const optimizedWebp = images.filter((img) => img.src.includes("/optimized-media/"));
+    const optimizerWebp = images.filter((img) => img.src.includes("/_next/image?url=%2Foptimized-media"));
     const row = {
       mode: item.mode, path: item.path, status: response?.status(),
       elapsedMs: Date.now() - started, visibleImages: images.length,
       r2Images: r2.length, loadedR2Images: r2.length - brokenR2.length,
-      brokenR2, optimizerR2: optimizerR2.length, imageErrors,
+      brokenR2, optimizerR2: optimizerR2.length,
+      optimizedWebp: optimizedWebp.length,
+      loadedOptimizedWebp: optimizedWebp.filter((img) => img.complete && img.naturalWidth > 0).length,
+      optimizerWebp: optimizerWebp.length, imageErrors,
     };
     results.push(row);
     await page.screenshot({ path: "audit-artifacts/local-hotfix/" + item.mode + "-" + item.path.replaceAll("/", "-") + ".png" });
     console.log("LOCAL_PLAYWRIGHT", JSON.stringify(row));
     await context.close();
-    if (row.status !== 200 || row.r2Images < 1 || row.brokenR2.length || row.optimizerR2) {
+    if (row.status !== 200 || row.r2Images < 1 || row.brokenR2.length || row.optimizerR2 || row.optimizerWebp) {
       throw new Error("Local R2 browser validation failed for " + item.path);
     }
   }
