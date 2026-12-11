@@ -1,0 +1,27 @@
+name: Compare live browser evidence without deployment
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths: [.github/workflows/urgent-browser-compare.yml, scripts/compare-live-browser-artifacts.py]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download read-only before and after browser artifacts
+        shell: bash
+        run: |
+          curl --fail --location --silent --show-error --header "Authorization: Bearer $CI_GITHUB_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Krishnamurari7/shreya_creations/actions/artifacts/16478843158/zip" -o before.zip
+          curl --fail --location --silent --show-error --header "Authorization: Bearer $CI_GITHUB_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Krishnamurari7/shreya_creations/actions/artifacts/16481045408/zip" -o after.zip
+          unzip -q before.zip -d audit-before
+          unzip -q after.zip -d audit-after
+      - run: python scripts/compare-live-browser-artifacts.py
