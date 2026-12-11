@@ -17,4 +17,5 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - run: python scripts/verify-urgent-rollback.py
       - run: python scripts/diagnose-live-503.py
