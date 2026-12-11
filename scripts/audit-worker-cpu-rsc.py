@@ -86,3 +86,28 @@ for (group, path), values in sorted(paths.items(), key=lambda item: -sum(item[1]
         "total_cpu_ms": round(sum(values)),
     }))
 print("STATUS_COUNTS", json.dumps([{"group": k[0], "status": k[1], "count": v} for k,v in sorted(statuses.items(), key=lambda item: -item[1])]))
+
+# Read-only origin probes. Do not follow the missing-object fallback redirect.
+from urllib.request import build_opener, HTTPRedirectHandler
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+opener = build_opener(NoRedirect)
+for suffix in [
+    "/r2-media/1783527114529-jmf764.jpeg",
+    "/r2-media/1792463238360-6wog4f.jpeg",
+    "/_next/image?url=%2Fr2-media%2F1783527114529-jmf764.jpeg&w=1080&q=80",
+]:
+    probe = Request("https://shreyacreation.com" + suffix,
+        headers={"User-Agent": "ShreyaCreation-ReadOnly-Audit/1.0"}, method="HEAD")
+    try:
+        with opener.open(probe, timeout=30) as response:
+            code, headers = response.status, response.headers
+    except HTTPError as error:
+        code, headers = error.code, error.headers
+    print("IMAGE_PROBE", json.dumps({
+        "path": suffix, "status": code,
+        "content_type": headers.get("Content-Type"),
+        "content_length": headers.get("Content-Length"),
+        "location": "Supabase fallback" if "supabase.co" in (headers.get("Location") or "") else None,
+    }))
