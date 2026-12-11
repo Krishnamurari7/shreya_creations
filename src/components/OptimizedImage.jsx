@@ -59,6 +59,10 @@ export default function OptimizedImage({
     className: cn(className, imgClassName),
     sizes: sizes || (fill ? "100vw" : undefined),
     priority,
+    // The OpenNext image optimizer cannot resolve dynamic private R2 routes.
+    // Serve these through the Worker R2 binding directly; keep Next layout,
+    // loading and fetch-priority behavior without generating /_next/image URLs.
+    unoptimized: resolved.startsWith("/r2-media/"),
     ...(quality != null ? { quality } : {}),
     ...(fetchPriority ? { fetchPriority } : priority ? { fetchPriority: "high" } : {}),
     style,
