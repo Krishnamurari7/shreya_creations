@@ -97,6 +97,9 @@ for suffix in [
     "/r2-media/1783527114529-jmf764.jpeg",
     "/r2-media/1792463238360-6wog4f.jpeg",
     "/optimized-media/fb5ea440cf3b-1790596034090-wgnogq.webp",
+    "/r2-media/uploads/1796191547570-f141ee60-60e9-449f-80f2-2614f16759bb-thumb.webp",
+    "/r2-media/uploads/1796191547570-f141ee60-60e9-449f-80f2-2614f16759bb-medium.webp",
+    "/r2-media/uploads/1796191547570-f141ee60-60e9-449f-80f2-2614f16759bb-full.webp",
     "/_next/image?url=%2Fr2-media%2F1783527114529-jmf764.jpeg&w=1080&q=80",
 ]:
     probe = Request("https://shreyacreation.com" + suffix,
