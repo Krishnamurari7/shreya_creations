@@ -6,6 +6,10 @@ on:
     paths:
       - src/components/OptimizedImage.jsx
       - src/app/courses/boutique-master-commando-2027/page.jsx
+      - src/components/CourseCard.jsx
+      - src/components/ProductCard.jsx
+      - src/components/PortfolioGallery.jsx
+      - src/components/ShopBrowser.jsx
       - scripts/verify-urgent-r2-render.mjs
       - scripts/playwright-local-r2-hotfix.mjs
       - .github/workflows/urgent-r2-hotfix-build.yml
