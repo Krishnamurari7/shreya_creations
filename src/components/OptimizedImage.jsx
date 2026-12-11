@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { resolveMediaSrc } from "@/lib/media";
-import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
+import { r2VariantLoader } from "@/lib/r2-image-loader.mjs";
 import { cn } from "@/lib/utils";
 
 function isOptimizableSrc(src) {
@@ -10,12 +10,6 @@ function isOptimizableSrc(src) {
   if (src.startsWith("/")) return true;
   if (src.startsWith("https://") && src.includes("supabase.co")) return true;
   return false;
-}
-
-function r2VariantLoader({ src, width }) {
-  if (width <= 400) return mediaVariantUrl(src, "thumb");
-  if (width <= 800) return mediaVariantUrl(src, "medium");
-  return src;
 }
 
 /**
