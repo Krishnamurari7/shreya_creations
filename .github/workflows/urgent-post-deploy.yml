@@ -35,7 +35,9 @@ jobs:
         run: node scripts/playwright-worker-preview.mjs
       - name: Registration and anonymous admin authorization boundaries
         run: node scripts/verify-premerge-boundaries.mjs
-      - name: Render all sitemap pages and measure LCP, images, navigation and RSC
+      - name: Render every sitemap page on mobile and desktop; measure LCP, images, navigation and RSC
+        env:
+          AUDIT_ALL_DESKTOP: "1"
         run: node scripts/playwright-live-image-audit.mjs
       - name: Query post-deploy Worker HTTP errors and CPU
         if: always()
