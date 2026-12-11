@@ -74,5 +74,10 @@ for name, (start, end) in windows.items():
             for event in events:
                 request = ((event.get("$workers") or {}).get("event") or {}).get("request") or {}
                 paths[urlsplit(request.get("url") or "").path or request.get("path") or "/"] += 1
+            categories = {"next_image": paths.get("/_next/image", 0),
+                          "next_static": sum(n for p, n in paths.items() if p.startswith("/_next/static/")),
+                          "r2_media": sum(n for p, n in paths.items() if p.startswith("/r2-media/")),
+                          "optimized_media": sum(n for p, n in paths.items() if p.startswith("/optimized-media/"))}
+            print("HTTP_404_CATEGORIES", json.dumps({"window": name, **categories}))
             print("HTTP_404_PATHS", json.dumps({"window": name, "paths": paths.most_common(30)}))
             print("IMAGE_404_SOURCES", json.dumps({"window": name, "sources": kinds.most_common(20)}))
