@@ -27,3 +27,24 @@ jobs:
           name: cloudflare-404-400-events
           path: audit-artifacts/cloudflare-404-400-events.json
           if-no-files-found: ignore
+  browser:
+    needs: telemetry
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test all sitemap pages in mobile Chromium and desktop journeys
+        run: node scripts/playwright-live-image-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-live-image-navigation-evidence
+          path: audit-artifacts/playwright
+          if-no-files-found: ignore
