@@ -38,7 +38,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false playwright
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
       - run: npx playwright install --with-deps chromium
       - name: Test all sitemap pages in mobile Chromium and desktop journeys
         run: node scripts/playwright-live-image-audit.mjs
