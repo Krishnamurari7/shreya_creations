@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { resolveMediaSrc } from "@/lib/media";
+import { mediaVariantUrl } from "@/lib/supabase/client-image-variants";
 import { cn } from "@/lib/utils";
 
 function isOptimizableSrc(src) {
@@ -9,6 +10,12 @@ function isOptimizableSrc(src) {
   if (src.startsWith("/")) return true;
   if (src.startsWith("https://") && src.includes("supabase.co")) return true;
   return false;
+}
+
+function r2VariantLoader({ src, width }) {
+  if (width <= 400) return mediaVariantUrl(src, "thumb");
+  if (width <= 800) return mediaVariantUrl(src, "medium");
+  return src;
 }
 
 /**
@@ -53,16 +60,18 @@ export default function OptimizedImage({
     );
   }
 
+  const r2Media = resolved.startsWith("/r2-media/");
+  const hasR2Variants = r2Media && /-full\\.webp(?:$|[?#])/.test(resolved);
   const shared = {
     src: resolved,
     alt,
     className: cn(className, imgClassName),
     sizes: sizes || (fill ? "100vw" : undefined),
     priority,
-    // The OpenNext image optimizer cannot resolve dynamic private R2 routes.
-    // Serve these through the Worker R2 binding directly; keep Next layout,
-    // loading and fetch-priority behavior without generating /_next/image URLs.
-    unoptimized: resolved.startsWith("/r2-media/"),
+    // Dynamic R2 routes cannot be fetched by the OpenNext image optimizer.
+    // New uploads have three verified variants; legacy R2 files serve as-is.
+    unoptimized: r2Media && !hasR2Variants,
+    ...(hasR2Variants ? { loader: r2VariantLoader } : {}),
     ...(quality != null ? { quality } : {}),
     ...(fetchPriority ? { fetchPriority } : priority ? { fetchPriority: "high" } : {}),
     style,
