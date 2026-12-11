@@ -1,0 +1,29 @@
+name: Urgent read-only R2 image and navigation audit
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths:
+      - scripts/audit-worker-http-errors.py
+      - .github/workflows/urgent-image-nav-audit.yml
+      - scripts/playwright-live-image-audit.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit-worker-http-errors.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloudflare-404-400-events
+          path: audit-artifacts/cloudflare-404-400-events.json
+          if-no-files-found: ignore
