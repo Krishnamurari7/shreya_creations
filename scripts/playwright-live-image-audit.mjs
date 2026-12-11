@@ -59,6 +59,7 @@ async function inspect(context, pagePath, mode, takeScreenshot = false) {
   try {
     const response = await page.goto(ORIGIN + pagePath, { waitUntil: "domcontentloaded", timeout: 35000 });
     status = response?.status() ?? null;
+    await page.waitForTimeout(300);
     await page.evaluate(async () => {
       const visible = [...document.images].filter((img) => {
         const box = img.getBoundingClientRect();
@@ -70,7 +71,19 @@ async function inspect(context, pagePath, mode, takeScreenshot = false) {
       }
       window.scrollTo(0, 0);
     });
-    await page.waitForTimeout(900);
+    // Lazy images may still be decoding after scrolling. Wait for a real pixel
+    // decode (or a bounded timeout) before treating naturalWidth=0 as broken.
+    await page.evaluate(async () => {
+      const images = [...document.images].filter((img) => {
+        const box = img.getBoundingClientRect();
+        return box.width > 1 && box.height > 1;
+      });
+      await Promise.race([
+        Promise.allSettled(images.map((img) => img.decode())),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+      ]);
+    });
+    await page.waitForTimeout(200);
   } catch (error) {
     navigationError = String(error);
   }
@@ -131,7 +144,15 @@ for (let index = 0; index < paths.length; index++) {
 const desktopPaths = ["/", "/register", "/courses", "/courses/boutique-master-commando-training",
   "/courses/boutique-master-commando-2027", "/shop", "/portfolio", "/blog", "/contact", "/about"];
 for (const pagePath of desktopPaths) {
-  results.push(await inspect(contexts.desktop, pagePath, "desktop", true));
+  const row = await inspect(contexts.desktop, pagePath, "desktop", true);
+  results.push(row);
+  console.log("DESKTOP_PAGE", JSON.stringify({
+    path: row.path, status: row.status, elapsedMs: row.elapsedMs,
+    navResponseEndMs: row.navResponseEndMs, visibleImages: row.visibleImages,
+    loadedImages: row.loadedImages, brokenImages: row.brokenImages.length,
+    imageNetworkFailures: row.networkFailures.length,
+    mediaTransferBytes: row.mediaTransferBytes, rscCount: row.rscCount,
+  }));
   await new Promise((resolve) => setTimeout(resolve, 250));
 }
 
@@ -146,7 +167,7 @@ navPage.on("response", (response) => {
 });
 await navPage.goto(ORIGIN + "/", { waitUntil: "domcontentloaded", timeout: 35000 });
 for (const destination of ["/courses", "/shop", "/portfolio", "/register"]) {
-  const link = navPage.locator('a[href="' + destination + '"]').first();
+  const link = navPage.locator('a[href="' + destination + '"]:visible').first();
   if (await link.count() === 0) {
     navigationTransitions.push({ destination, error: "No link found" });
     continue;
@@ -169,6 +190,11 @@ for (const destination of ["/courses", "/shop", "/portfolio", "/register"]) {
 await navPage.close();
 await browser.close();
 
+function percentile(values, fraction) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.min(sorted.length - 1, Math.round((sorted.length - 1) * fraction))] : null;
+}
+
 const summary = {
   sitemapPages: paths.length,
   mobilePages: results.filter((row) => row.mode === "mobile").length,
@@ -178,6 +204,11 @@ const summary = {
   pagesWithNavigationErrors: results.filter((row) => row.status !== 200 || row.navigationError).length,
   visibleImages: results.reduce((sum, row) => sum + row.visibleImages, 0),
   loadedImages: results.reduce((sum, row) => sum + row.loadedImages, 0),
+  medianPageElapsedMs: percentile(results.map((row) => row.elapsedMs), 0.5),
+  p95PageElapsedMs: percentile(results.map((row) => row.elapsedMs), 0.95),
+  medianHtmlResponseMs: percentile(results.map((row) => row.navResponseEndMs), 0.5),
+  p95HtmlResponseMs: percentile(results.map((row) => row.navResponseEndMs), 0.95),
+  measuredMediaTransferBytes: results.reduce((sum, row) => sum + (row.mediaTransferBytes || 0), 0),
   navigationTransitions,
 };
 await fs.writeFile(path.join(OUT, "results.json"), JSON.stringify({ summary, results }, null, 2));
