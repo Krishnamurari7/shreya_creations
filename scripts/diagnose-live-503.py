@@ -70,4 +70,9 @@ for name, (start, end) in windows.items():
                 source = parse_qs(parsed.query).get("url", [""])[0] if parsed.path == "/_next/image" else ""
                 if source.startswith(("/r2-media/", "/optimized-media/")):
                     kinds[source] += 1
+            paths = Counter()
+            for event in events:
+                request = ((event.get("$workers") or {}).get("event") or {}).get("request") or {}
+                paths[urlsplit(request.get("url") or "").path or request.get("path") or "/"] += 1
+            print("HTTP_404_PATHS", json.dumps({"window": name, "paths": paths.most_common(30)}))
             print("IMAGE_404_SOURCES", json.dumps({"window": name, "sources": kinds.most_common(20)}))
