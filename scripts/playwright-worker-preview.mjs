@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 
-const origin = "http://127.0.0.1:8787";
+const origin = process.env.PREVIEW_ORIGIN || "http://127.0.0.1:8787";
 for (let attempt = 0; attempt < 45; attempt++) {
   try {
     const response = await fetch(origin + "/", { signal: AbortSignal.timeout(3000) });
