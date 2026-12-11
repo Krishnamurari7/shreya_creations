@@ -1,0 +1,38 @@
+name: Recheck slow production images without deployment
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths: [.github/workflows/urgent-recheck-images.yml, scripts/recheck-slow-images.mjs]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Download prior post-deploy browser artifact
+        shell: bash
+        run: |
+          curl --fail --location --silent --show-error --header "Authorization: Bearer $CI_GITHUB_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Krishnamurari7/shreya_creations/actions/artifacts/16481045408/zip" -o after.zip
+          unzip -q after.zip -d audit-after
+      - run: node scripts/recheck-slow-images.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urgent-slow-image-recheck
+          path: audit-artifacts/slow-image-recheck
+          if-no-files-found: ignore
