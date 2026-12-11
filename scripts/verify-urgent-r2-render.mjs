@@ -24,7 +24,7 @@ async function ready() {
 try {
   await ready();
   let r2Images = 0;
-  for (const path of ["/", "/courses", "/courses/boutique-master-commando-2027", "/shop", "/portfolio", "/register"]) {
+  for (const path of ["/", "/courses", "/courses/basic-boutique-course", "/shop", "/portfolio", "/register"]) {
     const response = await fetch(origin + path, { signal: AbortSignal.timeout(30000) });
     const html = await response.text();
     if (response.status !== 200) throw new Error(path + " returned HTTP " + response.status);
