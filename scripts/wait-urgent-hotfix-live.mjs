@@ -18,7 +18,7 @@ for (let attempt = 0; attempt < 60; attempt++) {
     });
     const html = await course.text();
     const direct = html.includes("/r2-media/");
-    const oldOptimizer = /_next\\/image\\?url=%2Fr2-media%2F/i.test(html);
+    const oldOptimizer = html.toLowerCase().includes("_next/image?url=%2fr2-media%2f");
     if (course.status === 200 && direct && !oldOptimizer) {
       const result = { activeVersion: active, rollbackVersion: previous, verifiedAt: new Date().toISOString(), courseStatus: course.status, directR2InHtml: direct, oldR2OptimizerInHtml: oldOptimizer };
       await fs.mkdir("audit-artifacts/post-deploy", { recursive: true });
