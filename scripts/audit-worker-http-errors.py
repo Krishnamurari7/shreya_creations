@@ -99,3 +99,11 @@ for (status, period, url), count in Counter((r["status"], r["period"], r["url"])
     print(json.dumps({"status": status, "period": period, "url": url, "count": count}))
 if records:
     print("First safe event record:", json.dumps(records[0]))
+
+for record in records:
+    if record["status"] == 400:
+        print("HTTP_400_EVENT", json.dumps(record))
+image_errors = [r for r in records if r["status"] == 404 and "/_next/image" in r["url"]]
+print("Next image optimizer 404 count:", len(image_errors))
+for record in sorted(image_errors, key=lambda r: r["epoch_ms"] or 0)[:5] + sorted(image_errors, key=lambda r: r["epoch_ms"] or 0)[-5:]:
+    print("IMAGE_404_SAMPLE", json.dumps(record))
