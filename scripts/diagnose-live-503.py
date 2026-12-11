@@ -1,6 +1,7 @@
 import json
 import os
-from collections import Counter
+from collections import Counter, defaultdict
+from statistics import mean
 from datetime import datetime, timezone
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
@@ -43,6 +44,23 @@ def query(name, start, end, status=None):
 for name, (start, end) in windows.items():
     total, all_events = query(name, start, end)
     print("WINDOW", json.dumps({"window": name, "from": start, "to": end, "total_worker_events": total, "returned": len(all_events)}))
+    cpu = defaultdict(list)
+    for event in all_events:
+        worker = event.get("$workers") or {}
+        request = (worker.get("event") or {}).get("request") or {}
+        url = request.get("url") or ""
+        path = urlsplit(url).path or request.get("path") or "/"
+        category = ("r2-media" if path.startswith("/r2-media/") else
+                    "next-image" if path == "/_next/image" else
+                    "rsc" if "_rsc" in parse_qs(urlsplit(url).query) else
+                    "api" if path.startswith("/api/") else "page-or-other")
+        value = worker.get("cpuTimeMs")
+        if isinstance(value, (int, float)):
+            cpu[category].append(value)
+    print("CPU_WINDOW", json.dumps({"window": name, "truncated": total > len(all_events),
+          "groups": {key: {"count": len(values), "mean_ms": round(mean(values), 1),
+                            "p95_ms": sorted(values)[min(len(values) - 1, round((len(values) - 1) * .95))]}
+                     for key, values in cpu.items() if values}}))
     for status in (400, 404, 500, 503):
         count, events = query(name, start, end, status)
         print("STATUS", json.dumps({"window": name, "status": status, "count": count, "returned": len(events)}))
