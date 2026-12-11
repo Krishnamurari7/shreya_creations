@@ -7,6 +7,7 @@ on:
       - src/components/OptimizedImage.jsx
       - src/app/courses/boutique-master-commando-2027/page.jsx
       - scripts/verify-urgent-r2-render.mjs
+      - scripts/playwright-local-r2-hotfix.mjs
       - .github/workflows/urgent-r2-hotfix-build.yml
 
 permissions:
@@ -25,3 +26,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build:opennext
       - run: node scripts/verify-urgent-r2-render.mjs
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/playwright-local-r2-hotfix.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urgent-local-r2-browser-evidence
+          path: audit-artifacts/local-hotfix
+          if-no-files-found: ignore
