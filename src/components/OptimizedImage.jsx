@@ -61,7 +61,7 @@ export default function OptimizedImage({
   }
 
   const r2Media = resolved.startsWith("/r2-media/");
-  const hasR2Variants = r2Media && /-full\\.webp(?:$|[?#])/.test(resolved);
+  const hasR2Variants = r2Media && /-full\.webp(?:$|[?#])/.test(resolved);
   const shared = {
     src: resolved,
     alt,
