@@ -154,8 +154,9 @@ for (let index = 0; index < paths.length; index++) {
   await new Promise((resolve) => setTimeout(resolve, 250));
 }
 
-const desktopPaths = ["/", "/register", "/courses", "/courses/boutique-master-commando-training",
+const selectedDesktopPaths = ["/", "/register", "/courses", "/courses/boutique-master-commando-training",
   "/courses/boutique-master-commando-2027", "/shop", "/portfolio", "/blog", "/contact", "/about"];
+const desktopPaths = process.env.AUDIT_ALL_DESKTOP === "1" ? paths : selectedDesktopPaths;
 for (const pagePath of desktopPaths) {
   const row = await inspect(contexts.desktop, pagePath, "desktop", true);
   results.push(row);
