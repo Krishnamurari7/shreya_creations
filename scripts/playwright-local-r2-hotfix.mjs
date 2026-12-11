@@ -21,8 +21,8 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
   const cases = [
     { mode: "mobile", path: "/courses/basic-boutique-course", viewport: { width: 390, height: 844 } },
-    { mode: "mobile", path: "/courses/boutique-master-commando-2027", viewport: { width: 390, height: 844 } },
-    { mode: "desktop", path: "/courses", viewport: { width: 1365, height: 768 } },
+    { mode: "mobile", path: "/courses", viewport: { width: 390, height: 844 } },
+    { mode: "desktop", path: "/shop", viewport: { width: 1365, height: 768 } },
   ];
   await fs.mkdir("audit-artifacts/local-hotfix", { recursive: true });
   for (const item of cases) {
