@@ -1,0 +1,22 @@
+name: Urgent read-only Worker CPU and RSC audit
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths:
+      - scripts/audit-worker-cpu-rsc.py
+      - .github/workflows/urgent-worker-cpu-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit-worker-cpu-rsc.py

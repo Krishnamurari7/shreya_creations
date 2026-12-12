@@ -1,0 +1,44 @@
+name: Urgent R2 image hotfix build and local render
+
+on:
+  push:
+    branches: [codex/urgent-r2-image-nav-hotfix]
+    paths:
+      - src/components/OptimizedImage.jsx
+      - src/lib/r2-image-loader.mjs
+      - scripts/test-r2-image-loader.mjs
+      - src/app/courses/boutique-master-commando-2027/page.jsx
+      - src/components/CourseCard.jsx
+      - src/components/ProductCard.jsx
+      - src/components/PortfolioGallery.jsx
+      - src/components/ShopBrowser.jsx
+      - scripts/verify-urgent-r2-render.mjs
+      - scripts/playwright-local-r2-hotfix.mjs
+      - .github/workflows/urgent-r2-hotfix-build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/test-r2-image-loader.mjs
+      - run: npm run build:opennext
+      - run: node scripts/verify-urgent-r2-render.mjs
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/playwright-local-r2-hotfix.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urgent-local-r2-browser-evidence
+          path: audit-artifacts/local-hotfix
+          if-no-files-found: ignore

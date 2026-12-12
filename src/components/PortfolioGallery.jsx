@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import CardImage from "@/components/CardImage";
+import { resolveMediaSrc } from "@/lib/media";
 import { Glass3DCard } from "@/components/Glass3DCard";
 import { staggerDelay } from "@/lib/motion";
 
@@ -155,6 +156,7 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
                 <Link
                   key={item.id || `${item.title}-${idx}`}
                   href={href}
+                  prefetch={idx < 4}
                   className={className}
                   style={staggerDelay(idx % 8, 50)}
                 >
@@ -239,7 +241,7 @@ export default function PortfolioGallery({ items = [], fullPage = false }) {
                   <div className="portfolio-lightbox-media flex items-center justify-center rounded-2xl overflow-hidden bg-cream/30 min-h-[200px] max-h-[min(70vh,720px)] sm:max-h-[min(78vh,720px)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={lightbox.image}
+                      src={resolveMediaSrc(lightbox.image)}
                       alt={lightbox.image_alt || lightbox.imageAlt || `${lightbox.title || "Portfolio piece"} Patna`}
                       className="block max-h-[min(70vh,720px)] sm:max-h-[min(78vh,720px)] max-w-full w-auto h-auto object-contain"
                     />

@@ -155,7 +155,7 @@ export default function CourseCard({ course, variant = "default", featuredIndex 
           !available && "featured-course-card--coming-soon"
         )}
       >
-        <Link href={detailHref} className={mediaClass}>
+        <Link prefetch={featuredIndex < 2} href={detailHref} className={mediaClass}>
           <CardImage src={course.image} alt={course.image_alt || course.imageAlt || `${title} Patna`} ratio="16/9" fit="contain" position="center" quality={80} />
           {badge && (
             <span className={cn("featured-course-card__badge", `featured-course-card__badge--${badge.tone}`)}>
@@ -171,7 +171,7 @@ export default function CourseCard({ course, variant = "default", featuredIndex 
         </Link>
 
         <div className="featured-course-card__body flex flex-col flex-1">
-          <Link href={detailHref}>
+          <Link prefetch={featuredIndex < 2} href={detailHref}>
             <h3 className="featured-course-card__title">{title}</h3>
           </Link>
 
@@ -221,12 +221,12 @@ export default function CourseCard({ course, variant = "default", featuredIndex 
             ) : null}
 
             {available ? (
-              <Link href={detailHref} className="featured-course-card__details">
+              <Link prefetch={featuredIndex < 2} href={detailHref} className="featured-course-card__details">
                 {hi ? "विवरण देखें" : "View Details"}
                 <span aria-hidden>→</span>
               </Link>
             ) : (
-              <Link href={detailHref} className="featured-course-card__coming-soon">
+              <Link prefetch={featuredIndex < 2} href={detailHref} className="featured-course-card__coming-soon">
                 {comingSoonLabel(lang)}
               </Link>
             )}

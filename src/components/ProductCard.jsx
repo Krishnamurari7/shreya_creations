@@ -6,7 +6,7 @@ import CardImage from "@/components/CardImage";
 import { productMessage, waLink } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
 
-export default function ProductCard({ product, variant = "boutique", whatsapp, compact = false }) {
+export default function ProductCard({ product, variant = "boutique", whatsapp, compact = false, prefetch = true }) {
   const cover = product.images?.[0] || product.image;
 
   if (variant === "boutique") {
@@ -16,7 +16,7 @@ export default function ProductCard({ product, variant = "boutique", whatsapp, c
     return (
       <div className={cn("boutique-product-card group flex flex-col h-full product-card", compact && "boutique-product-card--compact")} data-track-item={product.title}>
         <div className="product-card-media relative">
-          <Link href={`/shop/${product.slug}`} className="block">
+          <Link prefetch={prefetch} href={`/shop/${product.slug}`} className="block">
             <CardImage src={cover} alt={product.image_alt || product.imageAlt || `${product.title} Patna`} ratio={compact ? "4/5" : "3/4"} position="top" />
             {!compact && (
               <div className="product-card-overlay" aria-hidden>
@@ -29,7 +29,7 @@ export default function ProductCard({ product, variant = "boutique", whatsapp, c
         </div>
 
         <div className={cn("boutique-product-card__body flex flex-col flex-1", compact ? "p-2.5 sm:p-3" : "p-3 sm:p-4")}>
-          <Link href={`/shop/${product.slug}`}>
+          <Link prefetch={prefetch} href={`/shop/${product.slug}`}>
             <h3 className={cn(
               "product-card-title font-body text-ink leading-snug group-hover:text-orange transition-colors line-clamp-2",
               compact ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm"
@@ -66,6 +66,7 @@ export default function ProductCard({ product, variant = "boutique", whatsapp, c
   return (
     <Link
       href={`/shop/${product.slug}`}
+      prefetch={prefetch}
       className={cn("boutique-product-card group block rounded-2xl p-4 w-full max-w-full h-full")}
     >
       <div className="relative">
