@@ -28,11 +28,15 @@ function fakeBucket() {
     async put(key, value) {
       objects.set(key, value);
     },
+    async list({ prefix }) {
+      return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false };
+    },
   };
 }
 
 test("anonymous public response is reused, expires, and refreshes after admin invalidation", async () => {
   const bucket = fakeBucket();
+  bucket.objects.set("media/original.webp", "preserve");
   let clock = 10_000;
   let calls = 0;
   const options = {
@@ -48,13 +52,15 @@ test("anonymous public response is reused, expires, and refreshes after admin in
   assert.equal(second.headers.get("content-range"), "0-0/1");
   assert.equal(calls, 1);
   assert.equal(await invalidateCachedPublicResponses(bucket), true);
+  assert.equal(bucket.objects.get("media/original.webp"), "preserve");
+  assert.equal(bucket.deleted.length, 1);
   const afterSave = await fetchCachedPublicResponse(url, { headers }, options);
   assert.deepEqual(await afterSave.json(), { value: 2 });
   clock += 10 * 60 * 1000 + 1;
   const afterExpiry = await fetchCachedPublicResponse(url, { headers }, options);
   assert.deepEqual(await afterExpiry.json(), { value: 3 });
   assert.equal(calls, 3);
-  assert.equal(bucket.deleted.length, 1);
+  assert.equal(bucket.deleted.length, 2);
 });
 
 test("private sessions and no-store responses are never read from or written to R2", async () => {
