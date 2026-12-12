@@ -43,7 +43,7 @@ try {
         url.pathname.startsWith("/_next/static/") ? "static" :
         url.searchParams.has("_rsc") || response.request().headers()["rsc"] === "1" ? "rsc" :
         resourceType === "document" ? "html" : "other-" + resourceType;
-      if (status >= 500) serverErrors.push({ kind, status, firstParty });
+      if (status >= 500) serverErrors.push({ kind, status, firstParty, path: firstParty ? url.pathname : undefined });
       if (firstParty && kind === "rsc") rsc.push(status);
     });
     const journeys = [];
