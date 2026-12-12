@@ -8,6 +8,7 @@ import os
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from statistics import mean
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ACCOUNT = os.environ["CLOUDFLARE_ACCOUNT_ID"]
@@ -21,10 +22,15 @@ START = END - timedelta(hours=24)
 def read_json(url, payload=None):
     data = json.dumps(payload).encode() if payload is not None else None
     request = Request(url, data=data, headers=HEADERS, method="POST" if data else "GET")
-    with urlopen(request, timeout=60) as response:
-        if response.status != 200:
-            raise RuntimeError("Cloudflare read returned non-200 status")
-        body = json.load(response)
+    try:
+        with urlopen(request, timeout=60) as response:
+            if response.status != 200:
+                raise RuntimeError("Cloudflare read returned non-200 status")
+            body = json.load(response)
+    except HTTPError as error:
+        raise RuntimeError(f"Cloudflare read HTTP {error.code}") from None
+    except URLError:
+        raise RuntimeError("Cloudflare read failed") from None
     if not body.get("success", True):
         raise RuntimeError("Cloudflare read was unsuccessful")
     return body
