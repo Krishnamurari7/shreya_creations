@@ -36,6 +36,8 @@ jobs:
       - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
       - run: npx playwright install --with-deps chromium
       - run: node scripts/playwright-local-r2-hotfix.mjs
+      - name: Probe public APIs and client navigation with mobile/desktop Chromium
+        run: node scripts/probe-production-public-api-navigation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
