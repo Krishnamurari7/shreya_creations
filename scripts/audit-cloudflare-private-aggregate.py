@@ -71,7 +71,13 @@ def category(event):
     if path.startswith("/admin/pages"): return "Admin CMS"
     if path.startswith("/admin/employer-staff-requests"): return "Admin hiring"
     if path == "/admin": return "Admin dashboard"
-    if path.startswith("/admin"): return "Admin other"
+    if path.startswith("/admin/"):
+        section = path.split("/", 3)[2]
+        if section in ("media", "registrations", "products", "portfolio", "settings",
+                       "inquiries", "enquiries", "content", "lookbook", "home-popup",
+                       "testimonials", "trust", "faqs", "policies", "career-applications"):
+            return "Admin " + section
+        return "Admin other"
     if path == "/": return "Home"
     if path == "/register": return "Registration page"
     if path == "/blog": return "Blog index"
@@ -83,7 +89,12 @@ def category(event):
     if path == "/portfolio": return "Portfolio index"
     if path.startswith("/portfolio/"): return "Portfolio detail"
     if path.startswith("/pages/"): return "Custom page"
-    if path == "/student-store" or path.startswith("/student-store/"): return "Student store"
+    if path == "/student-store": return "Student store home"
+    if path.startswith("/student-store/"):
+        section = path.split("/", 3)[2]
+        if section in ("products", "kits", "categories", "cart", "checkout", "orders"):
+            return "Student store " + section
+        return "Student store other"
     if path == "/hire-trained-professionals": return "Hiring page"
     if path == "/boutique-boring-road": return "Boutique location page"
     if path == "/ladies-tailor-patna": return "Ladies tailor page"
