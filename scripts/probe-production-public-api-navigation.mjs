@@ -31,6 +31,8 @@ try {
     const context = await browser.newContext({ viewport, deviceScaleFactor: mode === "mobile" ? 2 : 1 });
     const page = await context.newPage();
     const serverErrors = [];
+    const prefetchMisses = [];
+    let speedBrainHeader = false;
     const rsc = [];
     page.on("response", (response) => {
       const url = new URL(response.url());
@@ -46,13 +48,15 @@ try {
       if (status >= 500) {
         const request = response.request();
         const headers = request.headers();
-        serverErrors.push({
-          kind, status, firstParty, path: firstParty ? url.pathname : undefined,
-          method: request.method(), navigation: request.isNavigationRequest(),
-          hasQuery: Boolean(url.search), nextPrefetch: headers["next-router-prefetch"] === "1",
-          purposePrefetch: /prefetch/i.test(headers.purpose || headers["sec-purpose"] || ""),
-          rscHeader: headers.rsc === "1", acceptsRsc: /text\/x-component/.test(headers.accept || ""),
-        });
+        const purposePrefetch = /prefetch/i.test(headers.purpose || headers["sec-purpose"] || "");
+        if (firstParty && status === 503 && purposePrefetch && request.method() === "GET" &&
+            !request.isNavigationRequest() && !url.search && resourceType === "other") {
+          // Cloudflare Speed Brain returns 503 on an edge-cache prefetch miss.
+          // Its documented prefetch path does not invoke the Worker.
+          prefetchMisses.push({ path: url.pathname, status });
+        } else {
+          serverErrors.push({ kind, status, firstParty, path: firstParty ? url.pathname : undefined });
+        }
       }
       if (firstParty && kind === "rsc") rsc.push(status);
     });
@@ -71,6 +75,7 @@ try {
       } else {
         const response = await page.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 35000 });
         status = response?.status();
+        if (response?.headers()["speculation-rules"]) speedBrainHeader = true;
       }
       await page.waitForTimeout(200);
       if (mode === "desktop" && path === "/") {
@@ -81,7 +86,7 @@ try {
       journeys.push({ route: path, status, elapsedMs: Date.now() - started,
         rscResponses: rsc.slice(before).length });
     }
-    console.log("PRODUCTION_BROWSER_NAVIGATION", JSON.stringify({ mode, journeys, serverErrors }));
+    console.log("PRODUCTION_BROWSER_NAVIGATION", JSON.stringify({ mode, journeys, speedBrainHeader, prefetchMisses, serverErrors }));
     if (journeys.some((item) => item.status !== 200) || serverErrors.some((item) => item.firstParty)) process.exitCode = 1;
     await context.close();
   }
