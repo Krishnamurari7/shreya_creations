@@ -24,8 +24,10 @@ jobs:
       - name: Syntax-check private local audit (no Cloudflare request)
         run: python -m py_compile scripts/audit-cloudflare-private-aggregate.py
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs scripts/test-public-response-cache-policy.mjs scripts/test-public-response-cache-core.mjs scripts/test-r2-image-loader.mjs
+      - run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs scripts/test-public-response-cache-policy.mjs scripts/test-public-response-cache-core.mjs scripts/test-r2-image-loader.mjs scripts/test-blog-faq-extraction.mjs
       - name: Sequential production sitemap crawl (public URLs, aggregate output)
+        id: production_crawl
+        continue-on-error: true
         run: node scripts/crawl-production-sequential.mjs
       - name: Probe approved anonymous Supabase projections (read only)
         run: node scripts/probe-public-cache-origin.mjs
@@ -40,6 +42,9 @@ jobs:
       - run: node scripts/playwright-local-r2-hotfix.mjs
       - name: Probe public APIs and client navigation with mobile/desktop Chromium
         run: node scripts/probe-production-public-api-navigation.mjs
+      - name: Enforce production crawl health gate
+        if: ${{ steps.production_crawl.outcome == 'failure' }}
+        run: exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
