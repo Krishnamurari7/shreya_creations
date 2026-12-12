@@ -45,6 +45,8 @@ function responseFromCachedObject(value, now) {
  * The bucket is private. Only explicitly allowed anonymous public PostgREST
  * responses enter it; authenticated and user-specific requests bypass it.
  */
+const inFlightPublicReads = new Map();
+
 export async function fetchCachedPublicResponse(input, init, {
   bucket, origin, anonKey, fetchImpl = fetch, now = Date.now,
 }) {
@@ -56,37 +58,52 @@ export async function fetchCachedPublicResponse(input, init, {
   let key;
   try {
     key = await cacheObjectKey(request, await currentGeneration(bucket));
-    const cached = await bucket.get(key);
-    if (cached) {
-      const response = responseFromCachedObject(JSON.parse(await cached.text()), now);
-      if (response) return response;
-      // The generated key is always inside the private response-cache prefix.
-      // Remove an expired or malformed entry on access; never touch media keys.
-      await bucket.delete(key);
-    }
   } catch {
-    // R2 is an optimization; public Supabase reads remain available.
     return fetchImpl(input, init);
   }
 
-  const response = await fetchImpl(input, init);
-  if (!isPublicDataCacheResponse(response)) return response;
-  try {
-    const body = await response.clone().text();
-    if (new TextEncoder().encode(body).byteLength <= PUBLIC_DATA_CACHE_MAX_BYTES) {
-      await bucket.put(key, JSON.stringify({
-        status: 200,
-        body,
-        contentType: response.headers.get("content-type"),
-        contentRange: response.headers.get("content-range"),
-        contentProfile: response.headers.get("content-profile"),
-        expiresAt: now() + PUBLIC_DATA_CACHE_TTL_MS,
-      }), { httpMetadata: { contentType: "application/json" } });
-    }
-  } catch {
-    // Do not fail public rendering when cache writes fail.
+  let pending = inFlightPublicReads.get(key);
+  if (!pending) {
+    pending = (async () => {
+      try {
+        const cached = await bucket.get(key);
+        if (cached) {
+          const response = responseFromCachedObject(JSON.parse(await cached.text()), now);
+          if (response) return response;
+          // Delete only this expired item under the dedicated public-data prefix.
+          await bucket.delete(key);
+        }
+      } catch {
+        // Cache reads are optional; preserve the public origin response.
+      }
+
+      const response = await fetchImpl(input, init);
+      if (!isPublicDataCacheResponse(response)) return response;
+      try {
+        const body = await response.clone().text();
+        if (new TextEncoder().encode(body).byteLength <= PUBLIC_DATA_CACHE_MAX_BYTES) {
+          await bucket.put(key, JSON.stringify({
+            status: 200,
+            body,
+            contentType: response.headers.get("content-type"),
+            contentRange: response.headers.get("content-range"),
+            contentProfile: response.headers.get("content-profile"),
+            expiresAt: now() + PUBLIC_DATA_CACHE_TTL_MS,
+          }), { httpMetadata: { contentType: "application/json" } });
+        }
+      } catch {
+        // Do not fail public rendering when cache writes fail.
+      }
+      return response;
+    })();
+    inFlightPublicReads.set(key, pending);
   }
-  return response;
+  try {
+    // Every caller receives an independent body, including concurrent misses.
+    return (await pending).clone();
+  } finally {
+    if (inFlightPublicReads.get(key) === pending) inFlightPublicReads.delete(key);
+  }
 }
 
 export async function invalidateCachedPublicResponses(bucket) {
