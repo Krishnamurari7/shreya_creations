@@ -53,8 +53,10 @@ def fetch_events(status):
 def category(event):
     worker = event.get("$workers") or {}
     request = (worker.get("event") or {}).get("request") or {}
-    raw_url = request.get("url") or ""
-    path = urlsplit(raw_url).path or request.get("path") or ""
+    metadata = event.get("$metadata") or {}
+    raw_url = request.get("url") or metadata.get("url") or ""
+    path = request.get("path") or urlsplit(raw_url).path or ""
+    path = path.rstrip("/") or "/"
     query = parse_qs(urlsplit(raw_url).query)
     headers = request.get("headers") or {}
     if "_rsc" in query or str(headers.get("rsc", "")).lower() == "1": return "RSC"
@@ -62,19 +64,42 @@ def category(event):
     if path.startswith("/r2-media/"): return "R2 media"
     if path.startswith("/_next/static/"): return "Next static"
     if path == "/_next/image": return "Next image optimizer"
-    if path.startswith("/admin"): return "Admin"
-    if path.startswith("/"): return "Public page or other route"
+    if path.startswith("/hi/"): path = path[3:]
+    if path == "/hi": path = "/"
+    if path.startswith("/admin/student-store"): return "Admin student store"
+    if path.startswith("/admin/courses"): return "Admin courses"
+    if path.startswith("/admin/pages"): return "Admin CMS"
+    if path.startswith("/admin/employer-staff-requests"): return "Admin hiring"
+    if path.startswith("/admin"): return "Admin other"
+    if path == "/": return "Home"
+    if path == "/register": return "Registration page"
+    if path == "/blog": return "Blog index"
+    if path.startswith("/blog/"): return "Blog detail"
+    if path == "/courses": return "Courses index"
+    if path.startswith("/courses/"): return "Course detail"
+    if path == "/shop": return "Shop index"
+    if path.startswith("/shop/"): return "Shop detail"
+    if path == "/portfolio": return "Portfolio index"
+    if path.startswith("/portfolio/"): return "Portfolio detail"
+    if path.startswith("/pages/"): return "Custom page"
+    if path in ("/sitemap.xml", "/robots.txt"): return "Search infrastructure"
+    if path.endswith((".ico", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".css", ".js")):
+        return "Other static asset"
+    if path.startswith("/"): return "Other public route"
     return "Unknown"
 
 for status in (500, 503):
     count, events = fetch_events(status)
     categories = Counter(category(event) for event in events)
     outcomes = Counter((event.get("$workers") or {}).get("outcome") or "unknown" for event in events)
+    category_outcomes = Counter(category(event) + " | " + ((event.get("$workers") or {}).get("outcome") or "unknown") for event in events)
+    methods = Counter(str((((event.get("$workers") or {}).get("event") or {}).get("request") or {}).get("method") or "unknown").upper() for event in events)
     cpu = sorted(float(value) for event in events
                  if isinstance((value := (event.get("$workers") or {}).get("cpuTimeMs")), (int, float)))
     p95 = cpu[min(len(cpu) - 1, round((len(cpu) - 1) * .95))] if cpu else None
     print("PRIVATE_SANITIZED_AGGREGATE", json.dumps({
         "status": status, "windowHours": 24, "reported": count, "returned": len(events),
         "incomplete": len(events) < count, "categories": dict(categories),
-        "outcomes": dict(outcomes), "cpuP95Ms": p95,
+        "outcomes": dict(outcomes), "categoryOutcomes": dict(category_outcomes),
+        "methods": dict(methods), "cpuP95Ms": p95,
     }))
