@@ -59,6 +59,13 @@ try {
         status = response?.status();
       }
       await page.waitForTimeout(200);
+      if (mode === "desktop" && path === "/") {
+        // The owner-configured offer is a real modal; dismiss it as a user
+        // would before measuring navigation links behind it.
+        const closeOffer = page.getByRole("button", { name: "Close popup" });
+        await closeOffer.waitFor({ state: "visible", timeout: 1500 }).catch(() => {});
+        if (await closeOffer.isVisible()) await closeOffer.click();
+      }
       journeys.push({ route: path, status, elapsedMs: Date.now() - started,
         rscResponses: rsc.slice(before).length });
     }
