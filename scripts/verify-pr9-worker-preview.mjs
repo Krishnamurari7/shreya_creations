@@ -12,7 +12,7 @@ async function check(path, expected, init = {}) {
   const bytes = await response.arrayBuffer();
   results.push({ category: path.split("?")[0], status: response.status,
     elapsedMs: Date.now() - started, bytes: bytes.byteLength });
-  if (response.status !== expected) throw new Error("Unexpected local Worker response for " + path);
+  if (response.status !== expected) throw new Error("Unexpected local Worker response for " + path + ": HTTP " + response.status + " (expected " + expected + ")");
   return { response, bytes };
 }
 
