@@ -78,7 +78,12 @@ const PUBLIC_PAGE_FRAGMENT_KEYS = new Set([
 ]);
 
 const FORBIDDEN_CACHE_CONTROL = /(?:^|[,;\s])(?:private|no-store|no-cache)\b|(?:^|[,;\s])(?:s-maxage|max-age)\s*=\s*0\b/i;
-const PRIVATE_VARY = /(?:^|,)\s*(?:\*|cookie|authorization)\s*(?:,|$)/i;
+function hasUnsafeVary(value) {
+  return value.split(",").some((part) => {
+    const name = part.trim().toLowerCase();
+    return name !== "" && name !== "accept-encoding";
+  });
+}
 
 function isApprovedPageProjection(selection) {
   const fragments = selection.split(",");
@@ -132,7 +137,7 @@ export function isPublicDataCacheResponse(response) {
       response.headers.has("set-cookie") ||
       response.headers.has("www-authenticate") ||
       /no-cache/i.test(response.headers.get("pragma") || "") ||
-      PRIVATE_VARY.test(response.headers.get("vary") || "")) return false;
+      hasUnsafeVary(response.headers.get("vary") || "")) return false;
   for (const name of ["cache-control", "cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"]) {
     if (FORBIDDEN_CACHE_CONTROL.test(response.headers.get(name) || "")) return false;
   }
