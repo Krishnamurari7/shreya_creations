@@ -106,12 +106,38 @@ export async function fetchCachedPublicResponse(input, init, {
   }
 }
 
+async function cleanupPreviousCacheGenerations(bucket, current) {
+  if (typeof bucket.list !== "function" || typeof bucket.delete !== "function") return;
+  let cursor;
+  do {
+    const page = await bucket.list({
+      prefix: PUBLIC_DATA_CACHE_DATA_PREFIX,
+      limit: 1000,
+      ...(cursor ? { cursor } : {}),
+    });
+    const oldKeys = (page.objects || []).map((object) => object.key)
+      .filter((key) => key.startsWith(PUBLIC_DATA_CACHE_DATA_PREFIX) &&
+        !key.startsWith(PUBLIC_DATA_CACHE_DATA_PREFIX + current + "/"));
+    await Promise.all(oldKeys.map((key) => bucket.delete(key)));
+    cursor = page.truncated ? page.cursor : null;
+  } while (cursor);
+}
+
 export async function invalidateCachedPublicResponses(bucket) {
   if (!bucket) return true;
   try {
-    await bucket.put(PUBLIC_DATA_CACHE_VERSION_KEY, crypto.randomUUID(), {
+    const generation = crypto.randomUUID();
+    await bucket.put(PUBLIC_DATA_CACHE_VERSION_KEY, generation, {
       httpMetadata: { contentType: "text/plain" },
     });
+    try {
+      // Only the private response-cache prefix is listed or deleted; media/
+      // and the generation marker remain untouched.
+      await cleanupPreviousCacheGenerations(bucket, generation);
+    } catch {
+      // Fresh content is already guaranteed by the new generation marker.
+      // Cleanup can be retried on the next admin update.
+    }
     return true;
   } catch {
     return false;
