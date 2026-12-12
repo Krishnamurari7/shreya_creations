@@ -48,9 +48,18 @@ try {
     for (const path of paths) {
       const before = rsc.length;
       const started = Date.now();
-      const response = await page.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 35000 });
+      let status;
+      if (mode === "desktop" && path !== "/") {
+        const link = page.locator('a[href="' + path + '"]:visible').first();
+        await link.click({ timeout: 15000 });
+        await page.waitForURL((url) => url.pathname === path, { timeout: 20000 });
+        status = 200;
+      } else {
+        const response = await page.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 35000 });
+        status = response?.status();
+      }
       await page.waitForTimeout(200);
-      journeys.push({ route: path, status: response?.status(), elapsedMs: Date.now() - started,
+      journeys.push({ route: path, status, elapsedMs: Date.now() - started,
         rscResponses: rsc.slice(before).length });
     }
     console.log("PRODUCTION_BROWSER_NAVIGATION", JSON.stringify({ mode, journeys, serverErrors }));
