@@ -282,7 +282,8 @@ const getSiteChromePublic = async () => {
   }, { coursesCount });
 };
 
-const getSiteChromeForRequest = cache(() => getSiteChromePublic());
+const getSiteChromeCached = unstable_cache(getSiteChromePublic, ["site-chrome-public-v2"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+const getSiteChromeForRequest = cache(() => getSiteChromeCached());
 
 export async function getSiteChromeSettings() {
   try {
@@ -314,13 +315,15 @@ const getPrivatePageFragmentsCached = unstable_cache(
   { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
 );
 
+const getPublicPageFragmentsCached = unstable_cache(getPageFragmentsPublic, ["site-public-page-fragments-v2"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+
 const getSiteForPagesForRequest = cache(async (keyString) => {
   const site = await getSiteChromeSettings();
   if (!keyString) return site;
   try {
     const fragments = keyString.split(",").includes("customPages")
       ? await getPrivatePageFragmentsCached(keyString)
-      : await getPageFragmentsPublic(keyString);
+      : await getPublicPageFragmentsCached(keyString);
     const keys = keyString.split(",").filter(Boolean);
     return { ...site, pages: { ...site.pages, ...mergePageDefaultsForKeys(fragments, keys) } };
   } catch {
@@ -375,9 +378,9 @@ async function fetchProductBySlug(slug) {
   }
 }
 
-const getPublishedCoursesPublic = () => fetchCourses(false);
+const getPublishedCoursesCached = unstable_cache(() => fetchCourses(false), ["courses-published-v3"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
 
-const getPublishedCoursesForRequest = cache(() => getPublishedCoursesPublic());
+const getPublishedCoursesForRequest = cache(() => getPublishedCoursesCached());
 
 export async function getCourses({ includeUnpublished = false } = {}) {
   if (includeUnpublished) return fetchCourses(includeUnpublished);
