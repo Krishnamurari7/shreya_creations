@@ -244,13 +244,12 @@ const getSiteChromePublic = async () => {
 
   const supabase = createPublicClient();
   if (!supabase) throw new Error("Public Supabase client is unavailable");
-  const [settingsResult, coursesResult, nextBatch] = await Promise.all([
+  const [settingsResult, coursesResult] = await Promise.all([
     supabase.from("settings")
       .select(PUBLIC_SETTINGS_CHROME_SELECT)
       .eq("id", 1)
       .maybeSingle(),
     supabase.from("courses").select("is_addon").eq("published", true),
-    getNextBatch(),
   ]);
   if (settingsResult.error) throw settingsResult.error;
   if (coursesResult.error) throw coursesResult.error;
@@ -271,8 +270,10 @@ const getSiteChromePublic = async () => {
   return buildSITE({
     ...seed.SITE,
     ...normalized,
-    nextBatchDate: nextBatch?.start_date ?? normalized.next_batch_date ?? normalized.nextBatchDate,
-    nextBatchSeats: nextBatch?.seats_left ?? normalized.next_batch_seats ?? normalized.nextBatchSeats,
+    // Only the homepage renders the live batch banner. Keep this shared chrome
+    // free of seat data so other public routes do not query batches.
+    nextBatchDate: null,
+    nextBatchSeats: null,
     socials: {
       ...seed.SITE.socials,
       ...(normalized.socials || {}),
