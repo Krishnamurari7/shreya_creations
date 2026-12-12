@@ -1,0 +1,87 @@
+name: Verify postdeploy egress fixes without production deployment
+
+on:
+  push:
+    branches: [codex/postdeploy-egress-fixes]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draft-pr9-verification
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://mvnllmfidxslxfqexkxs.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Syntax-check private local audit (no Cloudflare request)
+        run: python -m py_compile scripts/audit-cloudflare-private-aggregate.py
+      - run: npm ci --no-audit --no-fund
+      - name: Run cache, media and blog CPU regression tests
+        id: unit_tests
+        run: node --test scripts/test-public-cache-policy.mjs scripts/test-r2-media-fallback.mjs scripts/test-public-worker-gateway.mjs scripts/test-public-response-cache-policy.mjs scripts/test-public-response-cache-core.mjs scripts/test-r2-image-loader.mjs scripts/test-blog-faq-extraction.mjs
+      - name: Sequential production sitemap crawl (public URLs, aggregate output)
+        id: production_crawl
+        continue-on-error: true
+        run: node scripts/crawl-production-sequential.mjs
+      - name: Probe approved anonymous Supabase projections (read only)
+        id: public_projections
+        run: node scripts/probe-public-cache-origin.mjs
+      - name: Build Next.js with one retry for intermittent font fetch
+        id: next_build
+        shell: bash
+        run: npm run build || { sleep 12; npm run build; }
+      - name: Build OpenNext Worker
+        id: worker_build
+        run: npm run build:opennext
+      - name: Verify rendered R2 image references
+        id: media_render
+        run: node scripts/verify-urgent-r2-render.mjs
+      - name: Wrangler dry run only
+        id: wrangler_dryrun
+        run: npx wrangler deploy --dry-run --outdir .wrangler-dryrun
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Check local Next images on mobile and desktop
+        id: local_images
+        continue-on-error: true
+        run: node scripts/playwright-local-r2-hotfix.mjs
+      - name: Probe production public APIs and navigation
+        id: public_browser
+        continue-on-error: true
+        run: node scripts/probe-production-public-api-navigation.mjs
+      - name: Test production build in isolated local Worker and R2
+        id: worker_preview
+        continue-on-error: true
+        shell: bash
+        run: |
+          npx wrangler r2 object put shreya-media/media/pr9-preview-icon-32.png --file=public/icon-32.png --local --persist-to=.wrangler/pr9-preview-state
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to=.wrangler/pr9-preview-state --var NEXT_PUBLIC_SUPABASE_URL:https://mvnllmfidxslxfqexkxs.supabase.co > /tmp/pr9-worker-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          node scripts/verify-pr9-worker-preview.mjs
+      - name: Enforce all release health checks
+        if: always()
+        shell: bash
+        run: |
+          for result in "${{ steps.unit_tests.outcome }}" "${{ steps.production_crawl.outcome }}" "${{ steps.public_projections.outcome }}" "${{ steps.next_build.outcome }}" "${{ steps.worker_build.outcome }}" "${{ steps.media_render.outcome }}" "${{ steps.wrangler_dryrun.outcome }}" "${{ steps.local_images.outcome }}" "${{ steps.public_browser.outcome }}" "${{ steps.worker_preview.outcome }}"; do
+            if [ "$result" != "success" ]; then
+              echo "A required release check failed or was skipped."
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: draft-pr9-public-browser-evidence
+          path: audit-artifacts/local-hotfix
+          if-no-files-found: ignore

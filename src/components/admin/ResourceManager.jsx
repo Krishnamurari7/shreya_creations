@@ -211,9 +211,11 @@ export default function ResourceManager({
       lookbook_posts: ["/blog"],
       testimonials: ["/"],
     };
-    await revalidateSiteContent(pathMap[table] || []);
-    if (table === "courses" && payload.slug) {
-      await revalidateSiteContent([`/courses/${payload.slug}`]);
+    const paths = [...(pathMap[table] || [])];
+    if (table === "courses" && payload.slug) paths.push(`/courses/${payload.slug}`);
+    const refreshed = await revalidateSiteContent(paths);
+    if (!refreshed) {
+      setError((current) => [current, "Saved, but public pages did not refresh. Retry the save or contact an administrator."].filter(Boolean).join(" "));
     }
   };
 
@@ -229,7 +231,8 @@ export default function ResourceManager({
     if (err) setError(friendlyError(err.message));
     else {
       await load();
-      await revalidateSiteContent([]);
+      const refreshed = await revalidateSiteContent([]);
+      if (!refreshed) setError("Deleted, but public pages did not refresh. Retry or contact an administrator.");
     }
   };
 

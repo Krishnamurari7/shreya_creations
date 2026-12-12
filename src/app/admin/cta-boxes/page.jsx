@@ -169,9 +169,9 @@ export default function CtaBoxesAdmin() {
         .filter((entry) => !entry.path.endsWith("/*"))
         .flatMap((entry) => [entry.path, entry.path === "/" ? "/hi" : `/hi${entry.path}`]);
       const { revalidateSiteContent } = await import("@/lib/admin/revalidate");
-      await revalidateSiteContent(detailPaths);
+      const refreshed = await revalidateSiteContent(detailPaths);
       setPages(nextPages);
-      setMessage("Saved. CTA box changes are live on the site.");
+      setMessage(refreshed ? "Saved. CTA box changes are live on the site." : "Saved, but the public cache could not refresh. Retry the save if the change is delayed.");
     } catch (error) {
       setMessage(error.message || "Could not save CTA boxes.");
     } finally {

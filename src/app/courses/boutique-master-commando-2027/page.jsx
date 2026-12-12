@@ -8,6 +8,7 @@ import { getCourseBySlug, getPortfolio, getSiteChromeSettings, getTestimonials }
 import { getRequestLocale, localizedPath } from "@/lib/locale";
 import { absoluteUrl, buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { educationalOrganizationId } from "@/lib/json-ld";
+import { resolveMediaSrc } from "@/lib/media";
 
 export const revalidate = 3600;
 
@@ -149,7 +150,7 @@ export default async function BoutiqueMasterCommando2027Page() {
     name: t.title,
     description: t.aboutText,
     url,
-    image: image ? absoluteUrl(image) : undefined,
+    image: image ? absoluteUrl(resolveMediaSrc(image)) : undefined,
     provider: {
       "@type": "EducationalOrganization",
       "@id": educationalOrganizationId(),

@@ -35,6 +35,23 @@ test("anonymous HTML uses named cache; authenticated, admin and form requests by
   assert.equal(originCalls, 4);
 });
 
+test("legacy PHP and WordPress probes receive a cheap 404 without touching Next", async () => {
+  let originCalls = 0;
+  const handler = { fetch: async () => { originCalls++; return new Response("origin"); } };
+  const ctx = { exports: { PublicPageCache: {
+    fetch: async () => { throw new Error("legacy probe reached cache"); },
+  } } };
+  for (const path of ["/wp-login.php", "/wp-admin/", "/wp-content/plugin.php", "/index.php", "/old-page.asp", "/legacy.aspx?x=1"]) {
+    const response = await gatewayFetch(request(path), {}, ctx, handler);
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+  }
+  assert.equal(originCalls, 0);
+  const normal = await gatewayFetch(request("/contact", "GET", { Accept: "application/json" }), {}, ctx, handler);
+  assert.equal(normal.status, 200);
+  assert.equal(originCalls, 1);
+});
+
 test("only successful admin revalidation purges cache", async () => {
   let purges = 0;
   let status = 401;

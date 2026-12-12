@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_YOUTUBE_CHANNEL_ID } from "@/lib/site-config";
-import { getSiteSettings } from "@/lib/data";
+import { getSiteChromeSettings } from "@/lib/data";
 
 export const revalidate = 1800;
 
@@ -37,7 +37,7 @@ function parseYoutubeRss(xml) {
 
 export async function GET() {
   try {
-    const site = await getSiteSettings();
+    const site = await getSiteChromeSettings();
     const configuredId = String(site.socials?.youtubeChannelId || "").trim();
     const defaultChannel = /youtube\.com\/@ShreyaCreations111\/?$/i.test(String(site.socials?.youtube || ""));
     const channelId = /^UC[A-Za-z0-9_-]{22}$/.test(configuredId)
