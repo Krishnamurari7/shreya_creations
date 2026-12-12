@@ -43,7 +43,17 @@ try {
         url.pathname.startsWith("/_next/static/") ? "static" :
         url.searchParams.has("_rsc") || response.request().headers()["rsc"] === "1" ? "rsc" :
         resourceType === "document" ? "html" : "other-" + resourceType;
-      if (status >= 500) serverErrors.push({ kind, status, firstParty, path: firstParty ? url.pathname : undefined });
+      if (status >= 500) {
+        const request = response.request();
+        const headers = request.headers();
+        serverErrors.push({
+          kind, status, firstParty, path: firstParty ? url.pathname : undefined,
+          method: request.method(), navigation: request.isNavigationRequest(),
+          hasQuery: Boolean(url.search), nextPrefetch: headers["next-router-prefetch"] === "1",
+          purposePrefetch: /prefetch/i.test(headers.purpose || headers["sec-purpose"] || ""),
+          rscHeader: headers.rsc === "1", acceptsRsc: /text\/x-component/.test(headers.accept || ""),
+        });
+      }
       if (firstParty && kind === "rsc") rsc.push(status);
     });
     const journeys = [];
