@@ -77,7 +77,8 @@ const PUBLIC_PAGE_FRAGMENT_KEYS = new Set([
   "boutiqueAccessories"
 ]);
 
-const FORBIDDEN_CACHE_CONTROL = /(?:^|[,;\s])(?:private|no-store|no-cache)\b/i;
+const FORBIDDEN_CACHE_CONTROL = /(?:^|[,;\s])(?:private|no-store|no-cache)\b|(?:^|[,;\s])(?:s-maxage|max-age)\s*=\s*0\b/i;
+const PRIVATE_VARY = /(?:^|,)\s*(?:cookie|authorization)\s*(?:,|$)/i;
 
 function isApprovedPageProjection(selection) {
   const fragments = selection.split(",");
@@ -104,14 +105,20 @@ export function isPublicDataCacheRequest(request, supabaseUrl, anonKey) {
   if (request.headers.get("authorization") !== "Bearer " + anonKey ||
       request.headers.get("apikey") !== anonKey) return false;
   if (url.searchParams.getAll("select").length !== 1) return false;
+  const keys = [...url.searchParams.keys()];
   const selection = url.searchParams.get("select");
   if (url.pathname === "/rest/v1/settings") {
-    return url.searchParams.getAll("id").length === 1 &&
+    return keys.length === 2 && keys.every((key) => key === "select" || key === "id") &&
+      url.searchParams.getAll("id").length === 1 &&
       url.searchParams.get("id") === "eq.1" &&
       (selection === PUBLIC_SETTINGS_CHROME_SELECT || isApprovedPageProjection(selection));
   }
   if (url.pathname === "/rest/v1/courses") {
-    return url.searchParams.getAll("published").length === 1 &&
+    return keys.length >= 2 && keys.length <= 3 &&
+      keys.every((key) => key === "select" || key === "published" || key === "order") &&
+      url.searchParams.getAll("order").length <= 1 &&
+      (!url.searchParams.has("order") || url.searchParams.get("order") === "created_at.desc") &&
+      url.searchParams.getAll("published").length === 1 &&
       url.searchParams.get("published") === "eq.true" &&
       (selection === "is_addon" || selection === PUBLIC_COURSE_LIST_SELECT);
   }
@@ -122,7 +129,8 @@ export function isPublicDataCacheRequest(request, supabaseUrl, anonKey) {
 export function isPublicDataCacheResponse(response) {
   if (response.status !== 200 ||
       !/application\/(?:json|vnd\.pgrst\.object\+json)/i.test(response.headers.get("content-type") || "") ||
-      response.headers.has("set-cookie")) return false;
+      response.headers.has("set-cookie") ||
+      PRIVATE_VARY.test(response.headers.get("vary") || "")) return false;
   for (const name of ["cache-control", "cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"]) {
     if (FORBIDDEN_CACHE_CONTROL.test(response.headers.get(name) || "")) return false;
   }
