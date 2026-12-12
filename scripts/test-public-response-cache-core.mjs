@@ -101,3 +101,23 @@ test("R2 errors bypass optimization without blocking origin, and failed invalida
   assert.equal(calls, 1);
   assert.equal(await invalidateCachedPublicResponses(bucket), false);
 });
+
+test("concurrent public misses share one origin read and independent response bodies", async () => {
+  const bucket = fakeBucket();
+  let calls = 0;
+  const options = {
+    bucket, origin, anonKey,
+    fetchImpl: async () => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return new Response(JSON.stringify({ value: 42 }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  };
+  const responses = await Promise.all(Array.from({ length: 8 }, () =>
+    fetchCachedPublicResponse(url, { headers }, options)));
+  assert.equal(calls, 1);
+  assert.deepEqual(await Promise.all(responses.map((response) => response.json())),
+    Array.from({ length: 8 }, () => ({ value: 42 })));
+});
