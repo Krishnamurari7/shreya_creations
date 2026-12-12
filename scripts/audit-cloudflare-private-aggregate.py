@@ -70,6 +70,7 @@ def category(event):
     if path.startswith("/admin/courses"): return "Admin courses"
     if path.startswith("/admin/pages"): return "Admin CMS"
     if path.startswith("/admin/employer-staff-requests"): return "Admin hiring"
+    if path == "/admin": return "Admin dashboard"
     if path.startswith("/admin"): return "Admin other"
     if path == "/": return "Home"
     if path == "/register": return "Registration page"
@@ -82,10 +83,25 @@ def category(event):
     if path == "/portfolio": return "Portfolio index"
     if path.startswith("/portfolio/"): return "Portfolio detail"
     if path.startswith("/pages/"): return "Custom page"
+    if path == "/student-store" or path.startswith("/student-store/"): return "Student store"
+    if path == "/hire-trained-professionals": return "Hiring page"
+    if path == "/boutique-boring-road": return "Boutique location page"
+    if path == "/ladies-tailor-patna": return "Ladies tailor page"
+    if path == "/nri-clients": return "NRI page"
+    if path in ("/about", "/contact", "/faq"): return "Other known public page"
+    if path.startswith("/boutique/"): return "Boutique service page"
+    if path.startswith("/policies/"): return "Policy page"
     if path in ("/sitemap.xml", "/robots.txt"): return "Search infrastructure"
+    if path.startswith("/_next/"): return "Next internal other"
+    if path.startswith("/cdn-cgi/"): return "Cloudflare internal"
+    if path.endswith((".php", ".asp", ".aspx")) or path.startswith("/wp-"):
+        return "Automated legacy probe"
     if path.endswith((".ico", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".css", ".js")):
         return "Other static asset"
-    if path.startswith("/"): return "Other public route"
+    if path.endswith(".json"): return "Other JSON request"
+    if path.endswith(".xml"): return "Other XML request"
+    if path.startswith("/"):
+        return "Other one-segment route" if path.count("/") == 1 else "Other nested route"
     return "Unknown"
 
 for status in (500, 503):
