@@ -305,11 +305,22 @@ const getPageFragmentsPublic = async (keyString) => {
   return Object.fromEntries(keys.map((key, index) => [key, data?.[`page${index}`]]));
 };
 
+// customPages can contain unpublished drafts. Retain the existing private
+// Next server cache for this fragment; never place it in the public response
+// cache. Admin revalidateTag("site-content") clears it after saves.
+const getPrivatePageFragmentsCached = unstable_cache(
+  getPageFragmentsPublic,
+  ["site-private-page-fragments-v1"],
+  { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
+);
+
 const getSiteForPagesForRequest = cache(async (keyString) => {
   const site = await getSiteChromeSettings();
   if (!keyString) return site;
   try {
-    const fragments = await getPageFragmentsPublic(keyString);
+    const fragments = keyString.split(",").includes("customPages")
+      ? await getPrivatePageFragmentsCached(keyString)
+      : await getPageFragmentsPublic(keyString);
     const keys = keyString.split(",").filter(Boolean);
     return { ...site, pages: { ...site.pages, ...mergePageDefaultsForKeys(fragments, keys) } };
   } catch {
