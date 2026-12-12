@@ -15,6 +15,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://mvnllmfidxslxfqexkxs.supabase.co
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,7 +65,7 @@ jobs:
         shell: bash
         run: |
           npx wrangler r2 object put shreya-media/media/pr9-preview-icon-32.png --file=public/icon-32.png --local --persist-to=.wrangler/pr9-preview-state
-          npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to=.wrangler/pr9-preview-state > /tmp/pr9-worker-preview.log 2>&1 &
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to=.wrangler/pr9-preview-state --var NEXT_PUBLIC_SUPABASE_URL:https://mvnllmfidxslxfqexkxs.supabase.co > /tmp/pr9-worker-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           node scripts/verify-pr9-worker-preview.mjs
