@@ -71,7 +71,10 @@ test("private, no-store, cookie and error responses are never cached", () => {
   assert.equal(isPublicDataCacheResponse(new Response("[]", {
     status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": "session=1" },
   })), false);
-  for (const vary of ["Cookie", "Accept-Encoding, Authorization", "*"]) {
+  assert.equal(isPublicDataCacheResponse(new Response("[]", {
+    status: 200, headers: { "Content-Type": "application/json", Vary: "Accept-Encoding" },
+  })), true);
+  for (const vary of ["Cookie", "Accept-Encoding, Authorization", "*", "X-User-Id", "Origin"]) {
     assert.equal(isPublicDataCacheResponse(new Response("[]", {
       status: 200, headers: { "Content-Type": "application/json", Vary: vary },
     })), false);
