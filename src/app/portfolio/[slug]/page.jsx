@@ -4,8 +4,7 @@ import PageShell from "@/components/PageShell";
 import CardImage from "@/components/CardImage";
 import PageCTA from "@/components/PageCTA";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getPortfolioBySlug, getSiteChromeSettings } from "@/lib/data";
-import { getRequestLocale } from "@/lib/locale";
+import { getPortfolio, getPortfolioBySlug, getSiteChromeSettings } from "@/lib/data";
 import { PAGE_CONTAINER, PAGE_HERO_TITLE, SECTION_LEAD } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import {
@@ -19,6 +18,11 @@ import {
 } from "@/lib/seo";
 
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const items = await getPortfolio();
+  return items.filter((item) => item?.slug).map((item) => ({ slug: item.slug }));
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -40,9 +44,8 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function PortfolioDetailPage({ params }) {
+export default async function PortfolioDetailPage({ params, locale = "en" }) {
   const { slug } = await params;
-  const locale = await getRequestLocale();
   const [item, site] = await Promise.all([getPortfolioBySlug(slug), getSiteChromeSettings()]);
   if (!item) return notFound();
 
