@@ -33,6 +33,8 @@ const blogPaths = [...new TextDecoder().decode(sitemap.bytes).matchAll(/<loc>([^
   .filter((path) => path.startsWith("/blog/")).slice(0, 2);
 if (!blogPaths.length) throw new Error("Preview sitemap did not include blog detail pages");
 for (const path of blogPaths) await check(path, 200);
+await check("/hi/blog", 200);
+await check("/hi" + blogPaths[0], 200);
 await check("/wp-login.php", 404);
 await check("/index.php", 404);
 
