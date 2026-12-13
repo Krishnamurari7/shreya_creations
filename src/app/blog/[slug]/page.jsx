@@ -5,7 +5,7 @@ import PageCTA from "@/components/PageCTA";
 import BlogArticleSection from "@/components/BlogArticleSection";
 import BlogPostHero from "@/components/BlogPostHero";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getLookbookPostBySlug, getSiteChromeSettings } from "@/lib/data";
+import { getLookbookPostBySlug, getLookbookPosts, getSiteChromeSettings } from "@/lib/data";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
 import { estimateReadingMinutes, extractBlogFaqs } from "@/lib/blog-markdown";
 import { PAGE_CONTAINER } from "@/lib/ui";
@@ -23,6 +23,11 @@ import {
 } from "@/lib/seo";
 
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const posts = await getLookbookPosts();
+  return posts.filter((post) => post?.slug).map((post) => ({ slug: post.slug }));
+}
 
 const BLOG_CTA = PAGE_DEFAULTS.lookbook;
 
