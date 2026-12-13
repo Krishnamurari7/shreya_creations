@@ -7,7 +7,6 @@ import BlogPostHero from "@/components/BlogPostHero";
 import JsonLdScript from "@/components/JsonLdScript";
 import { getLookbookPostBySlug, getSiteChromeSettings } from "@/lib/data";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
-import { getRequestLocale } from "@/lib/locale";
 import { estimateReadingMinutes, extractBlogFaqs } from "@/lib/blog-markdown";
 import { PAGE_CONTAINER } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -50,8 +49,8 @@ function localizedPost(post, locale) {
 }
 
 export async function generateMetadata({ params }) {
+  const locale = "en";
   const { slug } = await params;
-  const locale = await getRequestLocale();
   const post = await getLookbookPostBySlug(slug);
   if (!post) {
     return buildMetadata({
@@ -73,9 +72,8 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function BlogPostPage({ params }) {
+export default async function BlogPostPage({ params, locale = "en" }) {
   const { slug } = await params;
-  const locale = await getRequestLocale();
   const [post, site] = await Promise.all([getLookbookPostBySlug(slug), getSiteChromeSettings()]);
   if (!post) return notFound();
 
