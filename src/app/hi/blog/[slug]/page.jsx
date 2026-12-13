@@ -1,4 +1,8 @@
-export { default } from "../../../blog/[slug]/page";
+import BlogPostPage from "../../../blog/[slug]/page";
+
+export default function HindiBlogPostPage(props) {
+  return <BlogPostPage {...props} locale="hi" />;
+}
 import { getLookbookPostBySlug } from "@/lib/data";
 import {
   buildMetadata,
