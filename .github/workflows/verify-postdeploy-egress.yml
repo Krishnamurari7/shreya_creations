@@ -40,6 +40,9 @@ jobs:
         id: next_build
         shell: bash
         run: npm run build || { sleep 12; npm run build; }
+      - name: Require prerendered admission routes
+        id: register_static
+        run: node -e "const p=require('./.next/prerender-manifest.json'); for (const route of ['/register','/hi/register']) if (!p.routes[route]) throw new Error(route + ' must be prerendered');"
       - name: Build OpenNext Worker
         id: worker_build
         run: npm run build:opennext
@@ -73,7 +76,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          for result in "${{ steps.unit_tests.outcome }}" "${{ steps.production_crawl.outcome }}" "${{ steps.public_projections.outcome }}" "${{ steps.next_build.outcome }}" "${{ steps.worker_build.outcome }}" "${{ steps.media_render.outcome }}" "${{ steps.wrangler_dryrun.outcome }}" "${{ steps.local_images.outcome }}" "${{ steps.public_browser.outcome }}" "${{ steps.worker_preview.outcome }}"; do
+          for result in "${{ steps.unit_tests.outcome }}" "${{ steps.production_crawl.outcome }}" "${{ steps.public_projections.outcome }}" "${{ steps.next_build.outcome }}" "${{ steps.register_static.outcome }}" "${{ steps.worker_build.outcome }}" "${{ steps.media_render.outcome }}" "${{ steps.wrangler_dryrun.outcome }}" "${{ steps.local_images.outcome }}" "${{ steps.public_browser.outcome }}" "${{ steps.worker_preview.outcome }}"; do
             if [ "$result" != "success" ]; then
               echo "A required release check failed or was skipped."
               exit 1
