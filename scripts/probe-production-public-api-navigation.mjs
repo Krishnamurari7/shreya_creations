@@ -32,12 +32,22 @@ try {
     const page = await context.newPage();
     const serverErrors = [];
     const prefetchMisses = [];
+    const supabaseNetwork = { storage: { requests: 0, contentLengthBytes: 0, statuses: {} }, postgrest: { requests: 0, contentLengthBytes: 0, statuses: {} } };
     let speedBrainHeader = false;
     const rsc = [];
     page.on("response", (response) => {
       const url = new URL(response.url());
       const status = response.status();
       const firstParty = url.origin === origin;
+      if (url.hostname.endsWith(".supabase.co")) {
+        const family = url.pathname.startsWith("/storage/") ? "storage" : url.pathname.startsWith("/rest/v1/") ? "postgrest" : null;
+        if (family) {
+          const summary = supabaseNetwork[family];
+          summary.requests += 1;
+          summary.statuses[status] = (summary.statuses[status] || 0) + 1;
+          summary.contentLengthBytes += Number(response.headers()["content-length"]) || 0;
+        }
+      }
       const resourceType = response.request().resourceType();
       const kind = !firstParty ? "third-party" :
         url.pathname.startsWith("/api/") ? "api" :
@@ -86,7 +96,7 @@ try {
       journeys.push({ route: path, status, elapsedMs: Date.now() - started,
         rscResponses: rsc.slice(before).length });
     }
-    console.log("PRODUCTION_BROWSER_NAVIGATION", JSON.stringify({ mode, journeys, speedBrainHeader, prefetchMisses, serverErrors }));
+    console.log("PRODUCTION_BROWSER_NAVIGATION", JSON.stringify({ mode, journeys, speedBrainHeader, prefetchMisses, serverErrors, supabaseNetwork }));
     if (journeys.some((item) => item.status !== 200) || serverErrors.some((item) => item.firstParty)) process.exitCode = 1;
     await context.close();
   }
