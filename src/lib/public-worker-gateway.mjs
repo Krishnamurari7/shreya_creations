@@ -11,6 +11,16 @@ export function isLegacyProbeRequest(request) {
   return LEGACY_PROBE_PATH.test(new URL(request.url).pathname);
 }
 
+/**
+ * Wrangler's loopback preview does not exercise the named Workers HTML cache.
+ * Both the flag and loopback hostname are required; production always purges.
+ */
+export function isIsolatedLocalPreview(request, env) {
+  const host = new URL(request.url).hostname;
+  return env?.PR9_LOCAL_PREVIEW === "1" &&
+    (host === "127.0.0.1" || host === "localhost" || host === "[::1]");
+}
+
 /** Route only anonymous known public HTML through the named cache. */
 export async function gatewayFetch(request, env, ctx, handler) {
   // The site has no PHP/WordPress routes. Reject automated legacy probes before
@@ -22,14 +32,20 @@ export async function gatewayFetch(request, env, ctx, handler) {
     });
   }
   if (isPublicHtmlRequest(request)) {
-    return ctx.exports.PublicPageCache.fetch(anonymousPublicRequest(request), {
+    const anonymousRequest = anonymousPublicRequest(request);
+    if (isIsolatedLocalPreview(request, env)) {
+      // No named HTML cache in this preview, so no named purge is needed.
+      return handler.fetch(anonymousRequest, env, ctx);
+    }
+    return ctx.exports.PublicPageCache.fetch(anonymousRequest, {
       cf: { cacheKey: publicCacheKey(request) },
     });
   }
 
   const response = await handler.fetch(request, env, ctx);
   // /api/admin/revalidate calls requireAdmin() before its 200 response.
-  if (isAdminRevalidationSuccess(request, response)) {
+  if (isAdminRevalidationSuccess(request, response) &&
+      !isIsolatedLocalPreview(request, env)) {
     try {
       await ctx.exports.PublicPageCache.purgeSiteContent();
     } catch {
