@@ -1,4 +1,9 @@
-export { default } from "../../../portfolio/[slug]/page";
+import PortfolioDetailPage from "../../../portfolio/[slug]/page";
+export { generateStaticParams } from "../../../portfolio/[slug]/page";
+
+export default function HindiPortfolioDetailPage(props) {
+  return <PortfolioDetailPage {...props} locale="hi" />;
+}
 import { getPortfolioBySlug } from "@/lib/data";
 import {
   buildMetadata,
