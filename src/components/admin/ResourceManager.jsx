@@ -213,9 +213,10 @@ export default function ResourceManager({
     };
     const paths = [...(pathMap[table] || [])];
     if (table === "courses" && payload.slug) paths.push(`/courses/${payload.slug}`);
-    if (table === "lookbook_posts") {
+    for (const [resource, prefix] of [["lookbook_posts", "blog"], ["portfolio", "portfolio"]]) {
+      if (table !== resource) continue;
       for (const slug of new Set([editing.slug, res.data?.slug].filter(Boolean))) {
-        paths.push(`/blog/${slug}`, `/hi/blog/${slug}`);
+        paths.push(`/${prefix}/${slug}`, `/hi/${prefix}/${slug}`);
       }
     }
     const refreshed = await revalidateSiteContent(paths);
@@ -236,8 +237,9 @@ export default function ResourceManager({
     if (err) setError(friendlyError(err.message));
     else {
       await load();
-      const paths = table === "lookbook_posts" && row?.slug
-        ? [`/blog/${row.slug}`, `/hi/blog/${row.slug}`]
+      const detailPrefix = table === "lookbook_posts" ? "blog" : table === "portfolio" ? "portfolio" : null;
+      const paths = detailPrefix && row?.slug
+        ? [`/${detailPrefix}/${row.slug}`, `/hi/${detailPrefix}/${row.slug}`]
         : [];
       const refreshed = await revalidateSiteContent(paths);
       if (!refreshed) setError("Deleted, but public pages did not refresh. Retry or contact an administrator.");
