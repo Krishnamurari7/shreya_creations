@@ -26,7 +26,7 @@ for (let attempt = 0; attempt < 60; attempt++) {
 }
 if (!ready) throw new Error("Local Worker preview did not become ready");
 
-for (const path of ["/", "/register", "/courses", "/blog"]) await check(path, 200);
+for (const path of ["/", "/register", "/courses", "/blog", "/student-store", "/student-store/products", "/student-store/categories"]) await check(path, 200);
 const sitemap = await check("/sitemap.xml", 200);
 const blogPaths = [...new TextDecoder().decode(sitemap.bytes).matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map((match) => new URL(match[1].replaceAll("&amp;", "&")).pathname)
