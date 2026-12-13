@@ -9,5 +9,5 @@ export default function CartBadge({ lang = "en" }) {
     update(); window.addEventListener("student-store:cart", update);
     return () => { active = false; window.removeEventListener("student-store:cart", update); };
   }, []);
-  return <Link href="/student-store/cart">{lang === "hi" ? "कार्ट" : "Cart"}{count > 0 && <span className="ml-1 rounded-full bg-[#c9632e] px-2 py-0.5 text-white" aria-label={`${count} items in cart`}>{count}</span>}</Link>;
+  return <Link prefetch={false} href="/student-store/cart">{lang === "hi" ? "कार्ट" : "Cart"}{count > 0 && <span className="ml-1 rounded-full bg-[#c9632e] px-2 py-0.5 text-white" aria-label={`${count} items in cart`}>{count}</span>}</Link>;
 }
