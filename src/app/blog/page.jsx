@@ -9,7 +9,6 @@ import JsonLdScript from "@/components/JsonLdScript";
 import { getLookbookPosts, getSiteSettingsForPages } from "@/lib/data";
 import { pageCtaProps } from "@/lib/cms";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
-import { getRequestLocale } from "@/lib/locale";
 import {
   blogListingMetaDescription,
   blogListingMetaTitle,
@@ -41,8 +40,7 @@ export async function generateMetadata() {
   });
 }
 
-export default async function BlogPage() {
-  const locale = await getRequestLocale();
+export default async function BlogPage({ locale = "en" }) {
   const [posts, site] = await Promise.all([getLookbookPosts(), getSiteSettingsForPages("lookbook")]);
   const cms = site.pages?.lookbook || {};
   const cta = pageCtaProps(cms);
