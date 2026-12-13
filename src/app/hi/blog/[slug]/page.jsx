@@ -1,4 +1,5 @@
 import BlogPostPage from "../../../blog/[slug]/page";
+export { generateStaticParams } from "../../../blog/[slug]/page";
 
 export default function HindiBlogPostPage(props) {
   return <BlogPostPage {...props} locale="hi" />;
