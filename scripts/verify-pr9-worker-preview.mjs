@@ -35,6 +35,12 @@ if (!blogPaths.length) throw new Error("Preview sitemap did not include blog det
 for (const path of blogPaths) await check(path, 200);
 await check("/hi/blog", 200);
 await check("/hi" + blogPaths[0], 200);
+const portfolioPath = [...new TextDecoder().decode(sitemap.bytes).matchAll(/<loc>([^<]+)<\/loc>/g)]
+  .map((match) => new URL(match[1].replaceAll("&amp;", "&")).pathname)
+  .find((path) => path.startsWith("/portfolio/"));
+if (!portfolioPath) throw new Error("Preview sitemap did not include portfolio detail pages");
+await check(portfolioPath, 200);
+await check("/hi" + portfolioPath, 200);
 await check("/wp-login.php", 404);
 await check("/index.php", 404);
 
