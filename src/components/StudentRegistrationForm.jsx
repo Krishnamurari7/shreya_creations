@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { trackLead } from "@/lib/analytics";
+import { hasAnalyticsConsent, trackLead } from "@/lib/analytics";
+import { isSavedStudentRegistration, trackBoutiqueCourseLeadConversion } from "@/lib/registration-conversion.mjs";
 
 const inputClass = "mt-2 block h-11 w-full rounded-lg border border-[#dbcbbd] bg-white px-3 text-sm text-ink shadow-sm outline-none transition focus:border-orange focus:ring-2 focus:ring-orange/20 dark:border-[#725348] dark:bg-[#392b26] dark:text-white";
 
@@ -97,7 +98,19 @@ export default function StudentRegistrationForm({ headingLevel = "h1" }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || copy.saveError);
       setSubmitted(true);
-      trackLead("student_registration", { cta_label: "admission_form", source_page: window.location.pathname });
+      if (isSavedStudentRegistration(result, website)) {
+        // A tracking error must not turn a saved registration into a form error.
+        try { trackLead("student_registration", { cta_label: "admission_form", source_page: window.location.pathname }); } catch {}
+        try {
+          trackBoutiqueCourseLeadConversion({
+            result,
+            honeypot: website,
+            consent: hasAnalyticsConsent(),
+            location: window.location,
+            gtag: window.gtag,
+          });
+        } catch {}
+      }
     } catch (err) {
       setError(err?.message || copy.saveError);
     } finally {
