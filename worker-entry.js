@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import handler from "./.open-next/worker.js";
 import { publicHtmlCacheResponse } from "./src/lib/public-html-cache-policy.mjs";
 import { gatewayFetch } from "./src/lib/public-worker-gateway.mjs";
+import { purgePublicPageCache } from "./src/lib/public-page-cache-purge.mjs";
 
 // Admin, API and authenticated requests pass through without shared caching.
 export default {
@@ -17,6 +18,6 @@ export class PublicPageCache extends WorkerEntrypoint {
   }
 
   async purgeSiteContent() {
-    return this.ctx.cache.purge({ tags: ["site-content"] });
+    return purgePublicPageCache(this.ctx.cache);
   }
 }

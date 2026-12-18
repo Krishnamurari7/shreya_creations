@@ -3,7 +3,8 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { localeFromPathname } from "@/lib/locale";
 
 function needsAuthSession(path) {
-  return path.startsWith("/admin") || path.startsWith("/api/admin");
+  // Admin API handlers already verify their own session. Avoid a second auth call.
+  return path.startsWith("/admin");
 }
 
 export async function middleware(request) {

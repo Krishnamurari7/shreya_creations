@@ -345,6 +345,7 @@ export default function PagesAdmin() {
       about_pillars: pillars,
       updated_at: new Date().toISOString(),
     });
+    let refreshed = true;
     if (!error) {
       const { revalidateSiteContent } = await import("@/lib/admin/revalidate");
       const offerPaths = [
@@ -355,9 +356,9 @@ export default function PagesAdmin() {
         ...customPages.map((entry) => entry.slug),
         ...(Array.isArray(latest.pages?.customPages?.entries) ? latest.pages.customPages.entries : []).map((entry) => entry.slug),
       ].filter(Boolean).flatMap((slug) => [`/pages/${slug}`, `/hi/pages/${slug}`]);
-      await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road", "/sitemap.xml", ...offerPaths, ...customPaths]);
+      refreshed = await revalidateSiteContent(["/shop", "/ladies-tailor-patna", "/boutique-boring-road", "/sitemap.xml", ...offerPaths, ...customPaths]);
     }
-    setMsg(error ? error.message : "Saved! All page copy is live on the site.");
+    setMsg(error ? error.message : refreshed ? "Saved! All page copy is live on the site." : "Saved, but the public cache could not refresh. Retry the save if the change is delayed.");
     setSaving(false);
   };
 

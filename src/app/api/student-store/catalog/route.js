@@ -1,4 +1,4 @@
-import { storeDb, productCards, kitCards, storeSettings, signedImage } from "@/lib/student-store/server";
+import { storeDb, productCards, kitCards, signedImage } from "@/lib/student-store/server";
 import { json, failure } from "@/lib/student-store/http";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +20,16 @@ export async function GET(request) {
       productCards(db, { category, course, search, min, max, stockOnly, sort, page }),
       kitCards(db, { course, search, stockOnly }),
       db.from("store_categories").select("id,name,slug,description,image_path,image_alt").eq("published", true).order("display_order"),
-      db.from("courses").select("id,title").order("title"), storeSettings(db),
+      db.from("courses").select("id,title").order("title"),
+      db.from("store_settings")
+        .select("public_shopping,pickup_enabled,pay_at_pickup_enabled,home_delivery_enabled,cash_on_delivery_enabled")
+        .eq("id", true).single(),
     ]);
-    if (categories.error || courses.error) throw categories.error || courses.error;
+    if (categories.error || courses.error || settings.error) throw categories.error || courses.error || settings.error;
+    const publicSettings = settings.data;
     const publicCategories = await Promise.all((categories.data || []).map(async c => ({ id: c.id, name: c.name, slug: c.slug, description: c.description, image: c.image_path ? { src: await signedImage(db, c.image_path), alt: c.image_alt || c.name } : null })));
     return json({ products, total_count: products.totalCount, kits, categories: publicCategories, courses: courses.data,
-      options: { public_shopping: settings.public_shopping, pickup_enabled: settings.pickup_enabled && settings.pay_at_pickup_enabled,
-        home_delivery_enabled: settings.home_delivery_enabled && settings.cash_on_delivery_enabled } });
+      options: { public_shopping: publicSettings.public_shopping, pickup_enabled: publicSettings.pickup_enabled && publicSettings.pay_at_pickup_enabled,
+        home_delivery_enabled: publicSettings.home_delivery_enabled && publicSettings.cash_on_delivery_enabled } });
   } catch (error) { console.error("store catalog", error.message); return failure("Catalog could not be loaded", 500); }
 }

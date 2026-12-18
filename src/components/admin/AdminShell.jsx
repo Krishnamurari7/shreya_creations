@@ -53,6 +53,7 @@ function NavLinks({ pathname, onNavigate }) {
           return (
             <li key={n.href}>
               <Link
+                prefetch={false}
                 href={n.href}
                 onClick={onNavigate}
                 className={`admin-nav__link ${active ? "is-active" : ""}`}
@@ -120,7 +121,7 @@ export default function AdminShell({ children }) {
     <div className="admin-layout">
       {/* Desktop sidebar */}
       <aside className="admin-sidebar" aria-label="Admin sidebar">
-        <Link href="/" className="admin-brand admin-brand--logo">
+        <Link prefetch={false} href="/" className="admin-brand admin-brand--logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO_SRC} alt={BRAND_NAME} className="admin-brand__logo" />
           <span className="admin-brand__text">
@@ -132,7 +133,7 @@ export default function AdminShell({ children }) {
           <button type="button" onClick={logout} className="admin-btn-ghost w-full">
             Log out
           </button>
-          <Link href="/" className="admin-view-site">
+          <Link prefetch={false} href="/" className="admin-view-site">
             View site →
           </Link>
         </div>
@@ -144,7 +145,7 @@ export default function AdminShell({ children }) {
           <button type="button" className="admin-drawer__backdrop" aria-label="Close menu" onClick={closeDrawer} />
           <aside className="admin-drawer__panel">
             <div className="admin-drawer__head">
-              <Link href="/" className="admin-brand admin-brand--logo" onClick={closeDrawer}>
+              <Link prefetch={false} href="/" className="admin-brand admin-brand--logo" onClick={closeDrawer}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={LOGO_SRC} alt={BRAND_NAME} className="admin-brand__logo" />
                 <span className="admin-brand__text">
@@ -160,7 +161,7 @@ export default function AdminShell({ children }) {
               <button type="button" onClick={logout} className="admin-btn-ghost w-full">
                 Log out
               </button>
-              <Link href="/" className="admin-view-site" onClick={closeDrawer}>
+              <Link prefetch={false} href="/" className="admin-view-site" onClick={closeDrawer}>
                 View site →
               </Link>
             </div>

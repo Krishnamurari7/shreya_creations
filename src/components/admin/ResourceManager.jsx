@@ -211,9 +211,17 @@ export default function ResourceManager({
       lookbook_posts: ["/blog"],
       testimonials: ["/"],
     };
-    await revalidateSiteContent(pathMap[table] || []);
-    if (table === "courses" && payload.slug) {
-      await revalidateSiteContent([`/courses/${payload.slug}`]);
+    const paths = [...(pathMap[table] || [])];
+    if (table === "courses" && payload.slug) paths.push(`/courses/${payload.slug}`);
+    for (const [resource, prefix] of [["lookbook_posts", "blog"], ["portfolio", "portfolio"]]) {
+      if (table !== resource) continue;
+      for (const slug of new Set([editing.slug, res.data?.slug].filter(Boolean))) {
+        paths.push(`/${prefix}/${slug}`, `/hi/${prefix}/${slug}`);
+      }
+    }
+    const refreshed = await revalidateSiteContent(paths);
+    if (!refreshed) {
+      setError((current) => [current, "Saved, but public pages did not refresh. Retry the save or contact an administrator."].filter(Boolean).join(" "));
     }
   };
 
@@ -229,7 +237,12 @@ export default function ResourceManager({
     if (err) setError(friendlyError(err.message));
     else {
       await load();
-      await revalidateSiteContent([]);
+      const detailPrefix = table === "lookbook_posts" ? "blog" : table === "portfolio" ? "portfolio" : null;
+      const paths = detailPrefix && row?.slug
+        ? [`/${detailPrefix}/${row.slug}`, `/hi/${detailPrefix}/${row.slug}`]
+        : [];
+      const refreshed = await revalidateSiteContent(paths);
+      if (!refreshed) setError("Deleted, but public pages did not refresh. Retry or contact an administrator.");
     }
   };
 

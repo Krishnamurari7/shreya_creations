@@ -5,9 +5,8 @@ import PageCTA from "@/components/PageCTA";
 import BlogArticleSection from "@/components/BlogArticleSection";
 import BlogPostHero from "@/components/BlogPostHero";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getLookbookPostBySlug, getSiteChromeSettings } from "@/lib/data";
+import { getLookbookPostBySlug, getLookbookPosts, getSiteChromeSettings } from "@/lib/data";
 import { PAGE_DEFAULTS } from "@/lib/cms/defaults";
-import { getRequestLocale } from "@/lib/locale";
 import { estimateReadingMinutes, extractBlogFaqs } from "@/lib/blog-markdown";
 import { PAGE_CONTAINER } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -24,6 +23,11 @@ import {
 } from "@/lib/seo";
 
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const posts = await getLookbookPosts();
+  return posts.filter((post) => post?.slug).map((post) => ({ slug: post.slug }));
+}
 
 const BLOG_CTA = PAGE_DEFAULTS.lookbook;
 
@@ -50,8 +54,8 @@ function localizedPost(post, locale) {
 }
 
 export async function generateMetadata({ params }) {
+  const locale = "en";
   const { slug } = await params;
-  const locale = await getRequestLocale();
   const post = await getLookbookPostBySlug(slug);
   if (!post) {
     return buildMetadata({
@@ -73,9 +77,8 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function BlogPostPage({ params }) {
+export default async function BlogPostPage({ params, locale = "en" }) {
   const { slug } = await params;
-  const locale = await getRequestLocale();
   const [post, site] = await Promise.all([getLookbookPostBySlug(slug), getSiteChromeSettings()]);
   if (!post) return notFound();
 

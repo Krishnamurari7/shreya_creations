@@ -2,6 +2,7 @@ import HomepageClient from "@/components/HomepageClient";
 import WebMcpRegister from "@/components/WebMcpRegister";
 import {
   getCourses,
+  getNextBatch,
   getPortfolio,
   getTestimonials,
   getSiteSettingsForPages,
@@ -41,12 +42,13 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
-  const [site, courses, portfolio, testimonials, trust] = await Promise.all([
+  const [site, courses, portfolio, testimonials, trust, nextBatch] = await Promise.all([
     getSiteSettingsForPages("home", "customPages", "homePopup"),
     getCourses(),
     getPortfolio(),
     getTestimonials(),
     getTrustStats(),
+    getNextBatch(),
   ]);
 
   const home = site.pages?.home || {};
@@ -57,7 +59,11 @@ export default async function HomePage() {
       <HomepageClient
       home={home}
       featuredPages={publishedCustomPages(site.pages?.customPages).filter((page) => page.showOnHome)}
-      site={chromeSiteProps(site)}
+      site={chromeSiteProps({
+        ...site,
+        nextBatchDate: nextBatch?.start_date ?? null,
+        nextBatchSeats: nextBatch?.seats_left ?? null,
+      })}
       ctaOverrides={site.pages?.ctaBoxes?.entries}
       homePopup={site.pages?.homePopup}
       courses={courses}
