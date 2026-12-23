@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import WhatsAppAssistant from "@/components/WhatsAppAssistant";
 import MobileContactBar from "@/components/MobileContactBar";
+import CallPrompt from "@/components/CallPrompt";
 import ScrollReveal from "@/components/ScrollReveal";
 import SiteProtection from "@/components/SiteProtection";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -141,6 +142,7 @@ gtag('js', new Date());`,
             <main id="main-content" className="relative z-0 flex-1 min-w-0 w-full overflow-x-hidden">{children}</main>
             <Footer site={chrome} />
             <MobileContactBar site={chrome} />
+            <CallPrompt phone={chrome.phonePrimary || chrome.phone1} />
             <WhatsAppAssistant number={chrome.whatsapp} />
           </LanguageProvider>
         </ThemeProvider>

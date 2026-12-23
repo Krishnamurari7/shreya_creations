@@ -8,7 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { pickFaq } from "@/lib/i18n";
 import { localizedPath } from "@/lib/locale";
 import { SITE_STATS } from "@/lib/seed";
-import { DEFAULT_STUDENTS_TAUGHT } from "@/lib/site-config";
+import { DEFAULT_PHONE_PRIMARY, DEFAULT_STUDENTS_TAUGHT, formatPhoneDisplay, telHref } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 import { addonCourseLabel, comingSoonLabel, isAddonCourse, isComingSoon } from "@/lib/courses";
 import { getCourseLanding } from "@/lib/course-landings.mjs";
@@ -152,6 +152,22 @@ function RegisterFormLink({ slug, label, className, lang }) {
     >
       {label}
     </Link>
+  );
+}
+
+function CourseCallLink({ site, lang }) {
+  const phone = site?.phonePrimary || site?.phone1 || DEFAULT_PHONE_PRIMARY;
+  const href = telHref(phone);
+  if (!href) return null;
+
+  return (
+    <a
+      href={href}
+      data-track-cta="course_call"
+      className="inline-flex w-full items-center justify-center rounded-full border border-[#a33d04] bg-white/85 px-5 py-3 text-center text-sm font-bold text-[#8a3203] transition hover:bg-[#fff3e9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a33d04] dark:bg-[#2e2423] dark:text-[#ffd9bd]"
+    >
+      {lang === "hi" ? "अभी कॉल करें" : "Call for admission"}: {formatPhoneDisplay(phone)}
+    </a>
   );
 }
 
@@ -364,6 +380,7 @@ export default function CourseDetailClient({ course, site, faqs = [] }) {
                 <div className="course-detail__enroll-actions">
                   <EnrollButton href={enrollUrl} label={t.getCourse} itemName={title} />
                   <RegisterFormLink slug={course.slug} label={t.fillForm} lang={lang} />
+                  {course.slug === "boutique-master-commando-training" && <CourseCallLink site={site} lang={lang} />}
                 </div>
               )}
 
@@ -467,6 +484,7 @@ export default function CourseDetailClient({ course, site, faqs = [] }) {
             <div className="course-detail__enroll-actions course-detail__enroll-actions--wide">
               <EnrollButton href={enrollUrl} label={t.enroll} className="course-detail__enroll-btn--wide" itemName={title} />
               <RegisterFormLink slug={course.slug} label={t.fillForm} lang={lang} className="course-detail__register-link--wide" />
+              {course.slug === "boutique-master-commando-training" && <CourseCallLink site={site} lang={lang} />}
             </div>
           )}
           <p className="course-detail__secure">🔒 {t.securePay}</p>
