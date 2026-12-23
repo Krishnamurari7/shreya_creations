@@ -35,6 +35,7 @@ jobs:
             duration: "9 months",
             price: 55000,
             published: true,
+  coming_soon: false,
           };
           
           const site = {
