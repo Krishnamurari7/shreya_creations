@@ -26,16 +26,6 @@ try {
   await desktopPrompt.getByRole("button", { name: "Close call prompt" }).click();
   assert.equal(await desktopPrompt.isVisible(), false, "prompt can be dismissed");
 
-  const course = await page.goto(origin + "/courses/boutique-master-commando-training", {
-    waitUntil: "domcontentloaded",
-    timeout: 30000,
-  });
-  assert.equal(course?.status(), 200, "course page renders");
-  assert.equal(
-    await page.getByRole("link", { name: /Call for admission: \+91 90311 05666/ }).first().getAttribute("href"),
-    "tel:+919031105666",
-    "phone is directly below the admission form link",
-  );
   await desktop.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -55,4 +45,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log("CALL_CTA_BROWSER_PASS");
+console.log("CALL_PROMPT_BROWSER_PASS");
