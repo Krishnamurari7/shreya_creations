@@ -26,6 +26,14 @@ try {
   await desktopPrompt.getByRole("button", { name: "Close call prompt" }).click();
   assert.equal(await desktopPrompt.isVisible(), false, "prompt can be dismissed");
 
+  const course = await page.goto(origin + "/call-cta-test", {
+    waitUntil: "domcontentloaded",
+    timeout: 30000,
+  });
+  assert.equal(course?.status(), 200, "course CTA fixture renders");
+  const courseActions = page.locator(".course-detail__enroll-actions").first().locator("a");
+  assert.match((await courseActions.nth(1).textContent()) || "", /Fill online admission form/);
+  assert.equal(await courseActions.nth(2).getAttribute("href"), "tel:+919031105666", "call link follows admission form link");
   await desktop.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -45,4 +53,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log("CALL_PROMPT_BROWSER_PASS");
+console.log("CALL_CTA_BROWSER_PASS");

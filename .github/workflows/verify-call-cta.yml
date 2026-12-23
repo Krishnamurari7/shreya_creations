@@ -18,6 +18,35 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Add isolated course fixture for browser verification
+        shell: bash
+        run: |
+          mkdir -p src/app/call-cta-test
+          cat > src/app/call-cta-test/page.jsx <<'EOF'
+          import CourseDetailClient from "@/components/CourseDetailClient";
+          
+          const course = {
+            slug: "boutique-master-commando-training",
+            title: "Boutique Master Commando Training",
+            description: "Practical boutique training in Patna.",
+            about: "Practical boutique training in Patna.",
+            category: "Boutique",
+            language: "Hindi & English",
+            duration: "9 months",
+            price: 55000,
+            published: true,
+          };
+          
+          const site = {
+            phonePrimary: "+919031105666",
+            whatsapp: "919031105666",
+            studentsTaught: 2000,
+          };
+          
+          export default function CallCtaFixturePage() {
+            return <CourseDetailClient course={course} site={site} faqs={[]} />;
+          }
+          EOF
       - name: Build site
         run: npm run build || { sleep 12; npm run build; }
       - run: npm install --no-save --package-lock=false --legacy-peer-deps playwright
