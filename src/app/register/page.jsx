@@ -1,7 +1,6 @@
 import PageShell from "@/components/PageShell";
 import RegisterPageClient from "@/components/RegisterPageClient";
 import JsonLdScript from "@/components/JsonLdScript";
-import { getRequestLocale } from "@/lib/locale";
 import { buildMetadata, breadcrumbJsonLd, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -17,8 +16,7 @@ export async function generateMetadata() {
   });
 }
 
-export default async function RegisterPage() {
-  const locale = await getRequestLocale();
+export default function RegisterPage({ locale = "en" }) {
 
   return (
     <PageShell>

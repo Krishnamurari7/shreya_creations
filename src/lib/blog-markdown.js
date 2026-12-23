@@ -157,26 +157,53 @@ export function parseBlogMarkdown(body = "") {
 }
 
 export function extractBlogFaqs(body = "") {
-  const blocks = parseBlogMarkdown(body);
+  // FAQ extraction needs headings and the first answer paragraph only. Avoid
+  // parsing links and inline markdown across the entire article on the Worker.
+  const lines = String(body).replace(/\r\n/g, "\n").split("\n");
   const faqs = [];
   let inFaq = false;
+  let question = null;
+  let answerLines = [];
+  let answerFinished = false;
+  const finishQuestion = () => {
+    if (question && answerLines.length) {
+      faqs.push({ question, answer: answerLines.join(" ") });
+    }
+    question = null;
+    answerLines = [];
+    answerFinished = false;
+  };
 
-  for (let i = 0; i < blocks.length; i += 1) {
-    const block = blocks[i];
-    if (block.type === "h2" && /faq|अक्सर पूछे|frequently asked/i.test(block.text)) {
-      inFaq = true;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const heading = headingLevel(line);
+    if (heading?.level === 2) {
+      if (inFaq) {
+        finishQuestion();
+        break;
+      }
+      if (/faq|अक्सर पूछे|frequently asked/i.test(heading.text)) inFaq = true;
       continue;
     }
     if (!inFaq) continue;
-    if (block.type === "h2") break;
-    if (block.type === "h3" && /^Q\d+/i.test(block.text)) {
-      const question = block.text.replace(/^Q\d+\.\s*/i, "").trim();
-      const next = blocks[i + 1];
-      const answer = next?.type === "p" ? next.text : "";
-      if (question && answer) faqs.push({ question, answer });
+    if (heading?.level === 3 && /^Q\d+/i.test(heading.text)) {
+      finishQuestion();
+      question = heading.text.replace(/^Q\d+\.\s*/i, "").trim();
+      continue;
     }
+    if (!question) continue;
+    if (!line) {
+      if (answerLines.length) answerFinished = true;
+      continue;
+    }
+    if (heading || isListLine(line)) {
+      if (!answerLines.length) question = null;
+      else answerFinished = true;
+      continue;
+    }
+    if (!answerFinished) answerLines.push(line);
   }
-
+  finishQuestion();
   return faqs;
 }
 

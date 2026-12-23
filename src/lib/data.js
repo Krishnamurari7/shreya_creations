@@ -1,5 +1,6 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
+import { PUBLIC_SETTINGS_CHROME_SELECT, PUBLIC_COURSE_LIST_SELECT } from "@/lib/supabase/public-response-cache-policy.mjs";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { mergePageDefaults, mergePageDefaultsForKeys, normalizePillars, PAGE_DEFAULTS } from "@/lib/cms";
@@ -233,20 +234,7 @@ async function getSiteSettingsUncached() {
  * The existing full getSiteSettings() remains available for admin-compatible
  * fallbacks; all normal public pages use page-scoped JSON projections below.
  */
-const PUBLIC_SETTINGS_COLUMNS = [
-  "id", "brand", "boutique", "tagline", "tagline_hi", "intro", "intro_hi",
-  "about_body", "about_body_hi", "about_pillars", "whatsapp", "phone",
-  "email", "address", "city", "founded", "map_embed_url", "socials",
-  "services", "process_steps", "hero_marquee", "instagram_embed",
-  "default_language", "updated_at", "boutique_hi", "founding_year",
-  "students_taught", "outfits_delivered", "express_delivery_hours",
-  "phone_primary", "phone_secondary", "address_line", "pincode",
-  "studio_hours", "closed_days", "whatsapp_number", "founded_hi",
-  "google_reviews_url", "google_rating", "google_review_count",
-  "geo_lat", "geo_lng",
-].join(",");
-
-const getSiteChromeCached = unstable_cache(async () => {
+const getSiteChromePublic = async () => {
   if (!isSupabaseConfigured()) {
     return buildSITE(
       { ...seed.SITE, pages: mergePageDefaults(), aboutPillars: normalizePillars() },
@@ -256,13 +244,12 @@ const getSiteChromeCached = unstable_cache(async () => {
 
   const supabase = createPublicClient();
   if (!supabase) throw new Error("Public Supabase client is unavailable");
-  const [settingsResult, coursesResult, nextBatch] = await Promise.all([
+  const [settingsResult, coursesResult] = await Promise.all([
     supabase.from("settings")
-      .select(`${PUBLIC_SETTINGS_COLUMNS},boutique_nav:pages->shop->boutiqueNav,cta_boxes:pages->ctaBoxes`)
+      .select(PUBLIC_SETTINGS_CHROME_SELECT)
       .eq("id", 1)
       .maybeSingle(),
     supabase.from("courses").select("is_addon").eq("published", true),
-    getNextBatch(),
   ]);
   if (settingsResult.error) throw settingsResult.error;
   if (coursesResult.error) throw coursesResult.error;
@@ -283,16 +270,19 @@ const getSiteChromeCached = unstable_cache(async () => {
   return buildSITE({
     ...seed.SITE,
     ...normalized,
-    nextBatchDate: nextBatch?.start_date ?? normalized.next_batch_date ?? normalized.nextBatchDate,
-    nextBatchSeats: nextBatch?.seats_left ?? normalized.next_batch_seats ?? normalized.nextBatchSeats,
+    // Only the homepage renders the live batch banner. Keep this shared chrome
+    // free of seat data so other public routes do not query batches.
+    nextBatchDate: null,
+    nextBatchSeats: null,
     socials: {
       ...seed.SITE.socials,
       ...(normalized.socials || {}),
       facebook: normalized.socials?.facebook?.trim() || seed.SITE.socials.facebook,
     },
   }, { coursesCount });
-}, ["site-chrome-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+};
 
+const getSiteChromeCached = unstable_cache(getSiteChromePublic, ["site-chrome-public-v2"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
 const getSiteChromeForRequest = cache(() => getSiteChromeCached());
 
 export async function getSiteChromeSettings() {
@@ -304,7 +294,7 @@ export async function getSiteChromeSettings() {
   }
 }
 
-const getPageFragmentsCached = unstable_cache(async (keyString) => {
+const getPageFragmentsPublic = async (keyString) => {
   if (!isSupabaseConfigured()) return {};
   const keys = keyString.split(",").filter(Boolean);
   if (!keys.length) return {};
@@ -314,13 +304,26 @@ const getPageFragmentsCached = unstable_cache(async (keyString) => {
   const { data, error } = await supabase.from("settings").select(select).eq("id", 1).maybeSingle();
   if (error) throw error;
   return Object.fromEntries(keys.map((key, index) => [key, data?.[`page${index}`]]));
-}, ["site-page-fragments-v1"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
+};
+
+// customPages can contain unpublished drafts. Retain the existing private
+// Next server cache for this fragment; never place it in the public response
+// cache. Admin revalidateTag("site-content") clears it after saves.
+const getPrivatePageFragmentsCached = unstable_cache(
+  getPageFragmentsPublic,
+  ["site-private-page-fragments-v1"],
+  { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
+);
+
+const getPublicPageFragmentsCached = unstable_cache(getPageFragmentsPublic, ["site-public-page-fragments-v2"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
 
 const getSiteForPagesForRequest = cache(async (keyString) => {
   const site = await getSiteChromeSettings();
   if (!keyString) return site;
   try {
-    const fragments = await getPageFragmentsCached(keyString);
+    const fragments = keyString.split(",").includes("customPages")
+      ? await getPrivatePageFragmentsCached(keyString)
+      : await getPublicPageFragmentsCached(keyString);
     const keys = keyString.split(",").filter(Boolean);
     return { ...site, pages: { ...site.pages, ...mergePageDefaultsForKeys(fragments, keys) } };
   } catch {
@@ -375,12 +378,7 @@ async function fetchProductBySlug(slug) {
   }
 }
 
-const getPublishedCoursesCached = unstable_cache(
-  async () => fetchCourses(false),
-  // v2: do not permanently cache silent seed fallbacks from transient DB errors
-  ["courses-published-v2"],
-  { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE }
-);
+const getPublishedCoursesCached = unstable_cache(() => fetchCourses(false), ["courses-published-v3"], { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE });
 
 const getPublishedCoursesForRequest = cache(() => getPublishedCoursesCached());
 
@@ -394,11 +392,10 @@ async function fetchCourses(includeUnpublished = false) {
   if (!isSupabaseConfigured()) return seedList;
   const supabase = createPublicClient();
   if (!supabase) return seedList;
-  const publicCourseColumns = "id,created_at,title,slug,category,price,duration,language,description,image,preview_video,published,meta_title,meta_description,og_image,image_alt,focus_keyword,title_hi,compare_price,description_hi,includes,includes_hi,course_pdf,is_addon,badge,coming_soon,updated_at";
-  let q = supabase.from("courses").select(includeUnpublished ? "*" : publicCourseColumns).order("created_at", { ascending: false });
+  let q = supabase.from("courses").select(includeUnpublished ? "*" : PUBLIC_COURSE_LIST_SELECT).order("created_at", { ascending: false });
   if (!includeUnpublished) q = q.eq("published", true);
   const { data, error } = await q;
-  // Throw on failure so unstable_cache does not store seed placeholders as "fresh" catalog data.
+  // Fail rather than treating a temporary query error as an empty catalog.
   if (error) throw error;
   // Only courses present in admin/Supabase — never append seed-only extras.
   return coursesFromDbRows(data);
@@ -644,7 +641,7 @@ export async function getAdminCounts() {
 /*
  * These readers contain only published, anonymous content. Keep private/admin,
  * admissions, checkout and authenticated student queries outside this cache.
- * R2 incremental cache persists these entries across Cloudflare Worker isolates.
+ * These remaining Next caches retain their existing revalidation behavior.
  */
 const publicDataCacheOptions = { tags: [SITE_CONTENT_TAG], revalidate: PUBLIC_REVALIDATE };
 const productBySlugCached = unstable_cache(fetchProductBySlug, ["product-by-slug-v1"], publicDataCacheOptions);
@@ -656,7 +653,6 @@ const faqsCached = unstable_cache(fetchFaqs, ["faqs-public-v1"], publicDataCache
 const policyPageCached = unstable_cache(fetchPolicyPage, ["policy-page-public-v1"], publicDataCacheOptions);
 const lookbookPostsCached = unstable_cache(fetchLookbookPosts, ["lookbook-posts-public-v1"], publicDataCacheOptions);
 const lookbookPostBySlugCached = unstable_cache(fetchLookbookPostBySlug, ["lookbook-post-by-slug-v1"], publicDataCacheOptions);
-const nextBatchCached = unstable_cache(fetchNextBatch, ["next-batch-public-v1"], publicDataCacheOptions);
 
 export const getProductBySlug = cache((slug) => productBySlugCached(slug));
 export const getCourseBySlug = cache((slug) => courseBySlugCached(slug));
@@ -667,6 +663,6 @@ export const getFaqs = cache(() => faqsCached());
 export const getPolicyPage = cache((slug) => policyPageCached(slug));
 export const getLookbookPosts = cache(() => lookbookPostsCached());
 export const getLookbookPostBySlug = cache((slug) => lookbookPostBySlugCached(slug));
-export const getNextBatch = cache(() => nextBatchCached());
+export const getNextBatch = cache(() => fetchNextBatch());
 
 export { seed };

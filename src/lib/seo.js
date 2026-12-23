@@ -3,15 +3,16 @@ import { hreflangPaths, localizedPath, stripLocalePrefix } from "@/lib/locale";
 import { pickFaq, UI } from "@/lib/i18n";
 import { educationalOrganizationId, SCHEMA_STREET_ADDRESS } from "@/lib/json-ld";
 
-import { MEDIA } from "@/lib/media";
+import { MEDIA, resolveMediaSrc } from "@/lib/media";
 import staticSocialMediaMap from "@/lib/static-social-media-map.json";
 
 export const DEFAULT_OG_IMAGE = MEDIA.heroStudioBanner;
 
 export function absoluteUrl(value = "") {
   if (!value) return getSiteUrl();
-  if (/^https?:\/\//i.test(value)) return value;
-  return `${getSiteUrl()}${value.startsWith("/") ? value : `/${value}`}`;
+  const resolved = resolveMediaSrc(value);
+  if (/^https?:\/\//i.test(resolved)) return resolved;
+  return `${getSiteUrl()}${resolved.startsWith("/") ? resolved : `/${resolved}`}`;
 }
 
 export function seoDescription(value, fallback) {
